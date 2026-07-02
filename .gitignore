@@ -1,0 +1,98 @@
+## Claude exclusions
+.claude
+!.claude/plans
+!.claude/settings.json
+
+## Personal Data
+Links.json
+Links - Copy.json
+
+## Visual Studio / C# / WPF .gitignore
+
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio cache/options
+.vs/
+
+# MSBuild Binary and Structured Log
+*.binlog
+
+# NuGet
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+
+# Rider / JetBrains
+.idea/
+*.sln.iml
+
+# WPF / XAML generated files
+*.g.cs
+*.g.i.cs
+*_wpftmp.csproj
+
+# ClickOnce
+publish/
+PublishScripts/
+
+# Publish Web Output
+*.[Pp]ublish.xml
+*.azurePubxml
+*.pubxml
+*.publishproj
+
+# Test results
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+
+# ReSharper / dotCover / AxoCover
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+*.axoCover/*
+!.axoCover/settings.json
+
+# Others
+*.pdb
+*.dll
+*.exe
+*.cache
+*.tmp
+ClientBin/
+~$*
+*~
+*.dbmdl
+*.dbproj.schemaview
+*.jfm
+*.pfx
+*.publishsettings
+node_modules/
+orleans.codegen.cs
+
+# Since this is a VS project
+*.vbproj.vspscc
+*.vcxproj.vspscc

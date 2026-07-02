@@ -1,0 +1,14 @@
+{
+  "Profiles": [
+    {
+      "name": "User Profile",
+      "prefix": "",
+      "isDefault": true
+    ,
+    {
+      "name": "Game Saves (Documents)",
+      "prefix": "",
+      "isDefault": false
+    }
+  ]
+}
