@@ -73,39 +73,48 @@ namespace SymbolicLinkManager.Json
 
 		public void Validate()
 		{
-			// Validate the link itself
-			bool linkValid = false;
-			bool targetValid = false;
-
-			switch (LinkType)
+			try
 			{
-				case (int)LinkTypeEnum.File:
-					linkValid = File.Exists(Link) && IsReparsePoint(Link);
-					targetValid = File.Exists(Target);
-					break;
-				case (int)LinkTypeEnum.Directory:
-				case (int)LinkTypeEnum.Junction:
-					linkValid = Directory.Exists(Link) && IsReparsePoint(Link);
-					targetValid = Directory.Exists(Target);
-					break;
-				case (int)LinkTypeEnum.Hard:
-					linkValid = File.Exists(Link); // Hard links are regular files
-					targetValid = File.Exists(Target);
-					break;
-				default:
-					linkValid = false;
-					targetValid = false;
-					break;
-			}
+				bool linkValid = false;
+				bool targetValid = false;
 
-			LinkValidity = linkValid ? (int)LinkValidityEnum.Valid : (int)LinkValidityEnum.Invalid;
-			TargetValidity = targetValid ? (int)LinkValidityEnum.Valid : (int)LinkValidityEnum.Invalid;
+				switch (LinkType)
+				{
+					case (int)LinkTypeEnum.File:
+						linkValid = File.Exists(Link) && IsReparsePoint(Link);
+						targetValid = File.Exists(Target);
+						break;
+					case (int)LinkTypeEnum.Directory:
+					case (int)LinkTypeEnum.Junction:
+						linkValid = Directory.Exists(Link) && IsReparsePoint(Link);
+						targetValid = Directory.Exists(Target);
+						break;
+					case (int)LinkTypeEnum.Hard:
+						linkValid = File.Exists(Link);
+						targetValid = File.Exists(Target);
+						break;
+					default:
+						break;
+				}
+
+				LinkValidity = linkValid ? (int)LinkValidityEnum.Valid : (int)LinkValidityEnum.Invalid;
+				TargetValidity = targetValid ? (int)LinkValidityEnum.Valid : (int)LinkValidityEnum.Invalid;
+			}
+			catch
+			{
+				LinkValidity = (int)LinkValidityEnum.Invalid;
+				TargetValidity = (int)LinkValidityEnum.Invalid;
+			}
 		}
 
 		private static bool IsReparsePoint(string path)
 		{
-			var attr = File.GetAttributes(path);
-			return (attr & FileAttributes.ReparsePoint) != 0;
+			try
+			{
+				if (!File.Exists(path) && !Directory.Exists(path)) return false;
+				return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+			}
+			catch { return false; }
 		}
 	}
 }

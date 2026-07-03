@@ -35,7 +35,7 @@
 
 		<StackPanel Grid.Row="2" Grid.Column="0">
 			<TextBlock Text="Link" FontWeight="Bold" Margin="5" />
-			<ListBox x:Name="LinkListBox" SelectionChanged="LinkListBox_SelectionChanged" Height="500" MaxHeight="1000">
+			<ListBox x:Name="LinkListBox" SelectionChanged="LinkListBox_SelectionChanged" ScrollViewer.ScrollChanged="LinkListBox_ScrollChanged" Height="500" MaxHeight="1000">
 				<ListBox.ItemContainerStyle>
 					<Style TargetType="ListBoxItem">
 						<Setter Property="Background" Value="White"/>
@@ -72,7 +72,7 @@
 
 		<StackPanel Grid.Row="2" Grid.Column="1">
 			<TextBlock Text="Target" FontWeight="Bold" Margin="5" />
-			<ListBox x:Name="TargetListBox" SelectionChanged="TargetListBox_SelectionChanged" Height="500" MaxHeight="1000">
+			<ListBox x:Name="TargetListBox" SelectionChanged="TargetListBox_SelectionChanged" ScrollViewer.ScrollChanged="TargetListBox_ScrollChanged" Height="500" MaxHeight="1000">
 				<ListBox.ItemContainerStyle>
 					<Style TargetType="ListBoxItem">
 						<Setter Property="Background" Value="White"/>

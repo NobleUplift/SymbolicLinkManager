@@ -1,6 +1,7 @@
-﻿using SymbolicLinkManager.Json;
+using SymbolicLinkManager.Json;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Security.Principal;
@@ -23,7 +24,12 @@ namespace SymbolicLinkManager;
 /// </summary>
 public partial class MainWindow : Window, INotifyPropertyChanged
 {
-	private bool _isAdmin= false;
+	private static readonly string LinksJsonPath =
+		Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Links.json");
+
+	private bool _isSyncingScroll = false;
+
+	private bool _isAdmin = false;
 	public bool IsAdmin
 	{
 		get => _isAdmin;
@@ -76,12 +82,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 	private void LoadLinksFromJson()
 	{
-		string filePath = "Links.json";
-		if (File.Exists(filePath))
+		if (File.Exists(LinksJsonPath))
 		{
 			try
 			{
-				string json = File.ReadAllText(filePath);
+				string json = File.ReadAllText(LinksJsonPath);
 				var linkData = JsonSerializer.Deserialize<LinkData>(json);
 				if (linkData?.Links != null)
 				{
@@ -98,8 +103,35 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		}
 		else
 		{
-			MessageBox.Show("The file 'links.json' does not exist.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+			MessageBox.Show("The file 'Links.json' does not exist.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
 		}
+	}
+
+	private void SaveLinksToJson()
+	{
+		try
+		{
+			var data = new LinkData { Links = LinkPairs.ToList() };
+			var json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
+			File.WriteAllText(LinksJsonPath, json);
+		}
+		catch (Exception ex)
+		{
+			MessageBox.Show($"Failed to save: {ex.Message}", "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+		}
+	}
+
+	private void RunAttrib(string flags, string path)
+	{
+		var psi = new ProcessStartInfo
+		{
+			FileName = "cmd.exe",
+			Arguments = $"/c ATTRIB {flags} \"{path}\"",
+			UseShellExecute = false,
+			CreateNoWindow = true
+		};
+		using var p = Process.Start(psi);
+		p?.WaitForExit();
 	}
 
 	private void LinkListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -113,14 +145,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		}
 		else
 		{
-			//PropertiesPanel.Visibility = Visibility.Collapsed;
-			//PropertiesPanel.Visibility = Visibility.Visible;
 			foreach (var child in PropertiesPanel.Children)
 			{
 				if (child is CheckBox cb)
 					cb.IsChecked = false;
 			}
-			// Optionally, handle selection to update CheckBoxes based on the selected item
 		}
 	}
 
@@ -132,7 +161,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			LinkListBox.SelectedIndex = index;
 			PropertiesPanel.DataContext = LinkPairs[index];
 			LinkListBox.ScrollIntoView(LinkListBox.Items[TargetListBox.SelectedIndex]);
-			//PropertiesPanel.Visibility = Visibility.Visible;
 		}
 		else
 		{
@@ -141,21 +169,109 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 				if (child is CheckBox cb)
 					cb.IsChecked = false;
 			}
-			//PropertiesPanel.Visibility = Visibility.Collapsed;
 		}
+	}
+
+	private static ScrollViewer GetScrollViewer(DependencyObject obj)
+	{
+		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(obj); i++)
+		{
+			var child = VisualTreeHelper.GetChild(obj, i);
+			if (child is ScrollViewer sv) return sv;
+			var result = GetScrollViewer(child);
+			if (result != null) return result;
+		}
+		return null;
+	}
+
+	private void LinkListBox_ScrollChanged(object sender, ScrollChangedEventArgs e)
+	{
+		if (_isSyncingScroll || e.VerticalChange == 0) return;
+		_isSyncingScroll = true;
+		GetScrollViewer(TargetListBox)?.ScrollToVerticalOffset(e.VerticalOffset);
+		_isSyncingScroll = false;
+	}
+
+	private void TargetListBox_ScrollChanged(object sender, ScrollChangedEventArgs e)
+	{
+		if (_isSyncingScroll || e.VerticalChange == 0) return;
+		_isSyncingScroll = true;
+		GetScrollViewer(LinkListBox)?.ScrollToVerticalOffset(e.VerticalOffset);
+		_isSyncingScroll = false;
+	}
+
+	private static LinkPair GetContextMenuLinkPair(object sender)
+	{
+		if (sender is MenuItem { Parent: ContextMenu { PlacementTarget: FrameworkElement element } })
+			return element.DataContext as LinkPair;
+		return null;
 	}
 
 	private void RecreateLink_Click(object sender, RoutedEventArgs e)
 	{
-		// Implement logic to recreate the link
+		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		if (link == null)
+		{
+			MessageBox.Show("No link selected.", "Recreate Link", MessageBoxButton.OK, MessageBoxImage.Warning);
+			return;
+		}
+
+		string deleteCmd = (link.LinkType == (int)LinkTypeEnum.File || link.LinkType == (int)LinkTypeEnum.Hard)
+			? $"del /F \"{link.Link}\""
+			: $"rd /Q \"{link.Link}\"";
+
+		string mklinkCmd = link.LinkType switch
+		{
+			(int)LinkTypeEnum.File      => $"mklink \"{link.Link}\" \"{link.Target}\"",
+			(int)LinkTypeEnum.Directory => $"mklink /D \"{link.Link}\" \"{link.Target}\"",
+			(int)LinkTypeEnum.Hard      => $"mklink /H \"{link.Link}\" \"{link.Target}\"",
+			(int)LinkTypeEnum.Junction  => $"mklink /J \"{link.Link}\" \"{link.Target}\"",
+			_ => null
+		};
+
+		if (mklinkCmd == null)
+		{
+			MessageBox.Show($"Cannot recreate: link type is not set for\n{link.Link}", "Recreate Link", MessageBoxButton.OK, MessageBoxImage.Warning);
+			return;
+		}
+
+		string fullCmd = $"{deleteCmd} && {mklinkCmd}";
+		var psi = new ProcessStartInfo
+		{
+			FileName = "cmd.exe",
+			Arguments = $"/c {fullCmd}",
+			UseShellExecute = false,
+			CreateNoWindow = true,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true
+		};
+
+		using var p = Process.Start(psi);
+		string output = p.StandardOutput.ReadToEnd();
+		string error = p.StandardError.ReadToEnd();
+		p.WaitForExit();
+
+		link.Validate();
+		SaveLinksToJson();
 		RefreshPropertiesPanel();
+
+		string combined = string.Join("\n", new[] { output, error }.Where(s => !string.IsNullOrWhiteSpace(s)));
+		string result = p.ExitCode == 0 ? "Success" : $"Failed (exit code {p.ExitCode})";
+		MessageBox.Show(
+			$"Command:\n{fullCmd}\n\n{result}\n{combined}".Trim(),
+			"Recreate Link",
+			MessageBoxButton.OK,
+			p.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Error
+		);
 	}
 
 	private void ShowLink_Click(object sender, RoutedEventArgs e)
 	{
 		if (LinkListBox.SelectedItem is LinkPair link)
 		{
+			RunAttrib("-H -S", link.Link);
 			link.LinkAttribute = (int)LinkAttributeEnum.None;
+			SaveLinksToJson();
 			RefreshPropertiesPanel();
 		}
 	}
@@ -164,7 +280,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	{
 		if (LinkListBox.SelectedItem is LinkPair link)
 		{
+			RunAttrib("+H", link.Link);
 			link.LinkAttribute = (int)LinkAttributeEnum.Hidden;
+			SaveLinksToJson();
 			RefreshPropertiesPanel();
 		}
 	}
@@ -173,7 +291,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	{
 		if (LinkListBox.SelectedItem is LinkPair link)
 		{
+			RunAttrib("+H +S", link.Link);
 			link.LinkAttribute = (int)LinkAttributeEnum.System;
+			SaveLinksToJson();
 			RefreshPropertiesPanel();
 		}
 	}
@@ -183,6 +303,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		if (LinkListBox.SelectedItem is LinkPair link)
 		{
 			LinkPairs.Remove(link);
+			SaveLinksToJson();
 			RefreshPropertiesPanel();
 		}
 	}
@@ -217,8 +338,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		TargetListBox.Items.Refresh();
 		LinkListBox.SelectedIndex = -1;
 		TargetListBox.SelectedIndex = -1;
+		SaveLinksToJson();
 		MessageBox.Show("Successfully scanned links.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
-
 	}
 
 	private void RefreshPropertiesPanel()

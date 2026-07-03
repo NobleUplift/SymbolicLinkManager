@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using SymbolicLinkManager.Json;
 using System;
 using System.Collections.Generic;
@@ -25,6 +25,9 @@ namespace SymbolicLinkManager
     /// </summary>
     public partial class LinkForm : Window
 	{
+		private static readonly string LinksJsonPath =
+			Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Links.json");
+
 		private readonly int SYMBOLIC_LINK_FLAG_FILE                      = 0;
 		private readonly int SYMBOLIC_LINK_FLAG_DIRECTORY                 = 1;
 		private readonly int SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE = 2;
@@ -38,7 +41,7 @@ namespace SymbolicLinkManager
 		[return: MarshalAs(UnmanagedType.I1)]
 		static extern bool CreateSymbolicLink(string lpSymlinkFileName, string lpTargetFileName, int dwFlags);
 
-		
+
 		// https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createhardlinkw
 		[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
 		[return: MarshalAs(UnmanagedType.I1)]
@@ -78,53 +81,55 @@ namespace SymbolicLinkManager
 
 		private void BrowseLink_Click(object sender, RoutedEventArgs e)
 		{
-			var linkBrowseDialog = new Microsoft.Win32.OpenFileDialog(); // Use OpenFileDialog from Microsoft.Win32
-			linkBrowseDialog.Title = "Select file or directory to move and replace with a link"; // Use OpenFileDialog from Microsoft.Win32
-			linkBrowseDialog.CheckFileExists = false; // Allow selecting folders
-			linkBrowseDialog.ValidateNames = false; // Disable validation for folder selection
-			linkBrowseDialog.FileName = "Select Folder"; // Set a default name for folder selection
+			bool isDirectory = LinkTypeDirectoryRadioButton.IsChecked == true
+				|| LinkTypeJunctionRadioButton.IsChecked == true;
 
-			if (linkBrowseDialog.ShowDialog() == true) // Adjust condition for WPF linkBrowseDialog
+			if (isDirectory)
 			{
-				LinkTextBox.Text = System.IO.Path.GetDirectoryName(linkBrowseDialog.FileName); // Extract folder path
-				MessageBox.Show("You have selected a file/folder " + linkBrowseDialog.FileName + " to replace with a link. Where do you want to move this file/folder?", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
-
-				var targetBrowseDialog = new Microsoft.Win32.OpenFileDialog(); // Use OpenFileDialog from Microsoft.Win32
-				targetBrowseDialog.Title = "Select parent directory to move file or directory to"; // Use OpenFileDialog from Microsoft.Win32
-				targetBrowseDialog.CheckFileExists = false; // Allow selecting folders
-				targetBrowseDialog.ValidateNames = false; // Disable validation for folder selection
-				targetBrowseDialog.FileName = GetBaseName(linkBrowseDialog.FileName, "Select Folder"); // Set a default name for folder selection
-
-				if (targetBrowseDialog.ShowDialog() == true) // Adjust condition for WPF linkBrowseDialog
+				var dialog = new System.Windows.Forms.FolderBrowserDialog
 				{
-					TargetTextBox.Text = System.IO.Path.GetDirectoryName(targetBrowseDialog.FileName + "\\" + GetBaseName(linkBrowseDialog.FileName)); // Extract folder path
-				}
+					Description = "Select the folder to use as the link location",
+					UseDescriptionForTitle = true
+				};
+				if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+					LinkTextBox.Text = dialog.SelectedPath;
+			}
+			else
+			{
+				var dialog = new Microsoft.Win32.OpenFileDialog
+				{
+					Title = "Select the file to use as the link location",
+					CheckFileExists = false
+				};
+				if (dialog.ShowDialog() == true)
+					LinkTextBox.Text = dialog.FileName;
 			}
 		}
 
 		private void BrowseTarget_Click(object sender, RoutedEventArgs e)
 		{
-			var targetBrowseDialog = new Microsoft.Win32.OpenFileDialog(); // Use OpenFileDialog from Microsoft.Win32
-			targetBrowseDialog.Title = "Select target file or directory"; // Use OpenFileDialog from Microsoft.Win32
-			targetBrowseDialog.CheckFileExists = false; // Allow selecting folders
-			targetBrowseDialog.ValidateNames = false; // Disable validation for folder selection
-			targetBrowseDialog.FileName = "Select Folder"; // Set a default name for folder selection
+			bool isDirectory = LinkTypeDirectoryRadioButton.IsChecked == true
+				|| LinkTypeJunctionRadioButton.IsChecked == true;
 
-			if (targetBrowseDialog.ShowDialog() == true) // Adjust condition for WPF linkBrowseDialog
+			if (isDirectory)
 			{
-				MessageBox.Show("You have selected a file/folder " + targetBrowseDialog.FileName + " to create a link for. Where do you want to create this link?", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
-				TargetTextBox.Text = System.IO.Path.GetDirectoryName(targetBrowseDialog.FileName); // Extract folder path
-
-				var linkBrowseDialog = new Microsoft.Win32.OpenFileDialog();
-				linkBrowseDialog.Title = "Select parent directory to create the link in"; // Use OpenFileDialog from Microsoft.Win32
-				linkBrowseDialog.CheckFileExists = false; // Allow selecting folders
-				linkBrowseDialog.ValidateNames = false; // Disable validation for folder selection
-				linkBrowseDialog.FileName = GetBaseName(targetBrowseDialog.FileName, "Select Folder"); // Set a default name for folder selection
-
-				if (linkBrowseDialog.ShowDialog() == true) // Adjust condition for WPF linkBrowseDialog
+				var dialog = new System.Windows.Forms.FolderBrowserDialog
 				{
-					LinkTextBox.Text = System.IO.Path.GetDirectoryName(linkBrowseDialog.FileName + "\\" + GetBaseName(targetBrowseDialog.FileName)); // Extract folder path
-				}
+					Description = "Select the target folder",
+					UseDescriptionForTitle = true
+				};
+				if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+					TargetTextBox.Text = dialog.SelectedPath;
+			}
+			else
+			{
+				var dialog = new Microsoft.Win32.OpenFileDialog
+				{
+					Title = "Select the target file",
+					CheckFileExists = false
+				};
+				if (dialog.ShowDialog() == true)
+					TargetTextBox.Text = dialog.FileName;
 			}
 		}
 
@@ -133,18 +138,14 @@ namespace SymbolicLinkManager
 			if (string.IsNullOrEmpty(path))
 				return string.Empty;
 
-			// Remove placeholder if present
 			if (!string.IsNullOrEmpty(placeholder) && path.EndsWith(placeholder, StringComparison.OrdinalIgnoreCase))
 			{
 				path = path.Substring(0, path.Length - placeholder.Length);
 				path = path.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
 			}
 
-			// Remove trailing directory separator for directories
 			string trimmedPath = path.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
-
-			string baseName = System.IO.Path.GetFileName(trimmedPath);
-			return baseName;
+			return System.IO.Path.GetFileName(trimmedPath);
 		}
 
 		private void CreateButton_Click(object sender, RoutedEventArgs e)
@@ -154,13 +155,13 @@ namespace SymbolicLinkManager
 				Link = LinkTextBox.Text,
 				Target = TargetTextBox.Text,
 				LinkType =
-					LinkTypeFileRadioButton.IsChecked == true 
-						? (int)LinkTypeEnum.File 
-						: LinkTypeDirectoryRadioButton.IsChecked == true 
-							? (int)LinkTypeEnum.Directory 
-							: LinkTypeHardLinkRadioButton.IsChecked == true 
-								? (int)LinkTypeEnum.Hard 
-								: LinkTypeJunctionRadioButton.IsChecked == true 
+					LinkTypeFileRadioButton.IsChecked == true
+						? (int)LinkTypeEnum.File
+						: LinkTypeDirectoryRadioButton.IsChecked == true
+							? (int)LinkTypeEnum.Directory
+							: LinkTypeHardLinkRadioButton.IsChecked == true
+								? (int)LinkTypeEnum.Hard
+								: LinkTypeJunctionRadioButton.IsChecked == true
 									? (int)LinkTypeEnum.Junction
 									: (int)LinkTypeEnum.None,
 				LinkAttribute =
@@ -173,20 +174,18 @@ namespace SymbolicLinkManager
 
 			/**
 			 * Four Scenarios
-			 * 
-			 * 0A Check if Link/Target pair already exists in Links.json. If it does, show a message box and close the linkBrowseDialog.
+			 *
+			 * 0A Check if Link/Target pair already exists in Links.json. If it does, show a message box and close the dialog.
 			 * 0B Link cannot equal Target
 			 * 1A Link does not exist, but Target does exist: create new link
 			 * 1B Link does not exist, and Target does not exist: if directory or junction, create a new folder at Target.
 			 * 2A Link exists, but Target does not exist, move Link to Target and then create a new link
 			 * 2B Link exists, and Target exists, add to Links.json since the link was missing.
 			 */
-			// Load existing links
-			string filePath = "Links.json";
 			List<LinkPair> links = new List<LinkPair>();
-			if (File.Exists(filePath))
+			if (File.Exists(LinksJsonPath))
 			{
-				string json = File.ReadAllText(filePath);
+				string json = File.ReadAllText(LinksJsonPath);
 				var linkData = JsonSerializer.Deserialize<LinkData>(json);
 				if (linkData?.Links != null)
 					links = linkData.Links;
@@ -209,7 +208,6 @@ namespace SymbolicLinkManager
 			// Scenario 1A: Link does not exist, Target exists
 			if (!linkExists && targetExists)
 			{
-				// Create the link
 				CreateLinkProcess();
 				SaveLinkToJson(Link);
 				DialogResult = true;
@@ -219,7 +217,6 @@ namespace SymbolicLinkManager
 			// Scenario 1B: Link does not exist, Target does not exist
 			if (!linkExists && !targetExists)
 			{
-				// If directory or junction, create folder at Target
 				if (Link.LinkType == (int)LinkTypeEnum.Directory || Link.LinkType == (int)LinkTypeEnum.Junction)
 				{
 					Directory.CreateDirectory(Link.Target);
@@ -230,7 +227,6 @@ namespace SymbolicLinkManager
 					MessageBox.Show("Target does not exist. Please create the target file first.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
 					return;
 				}
-				// Create the link
 				CreateLinkProcess();
 				SaveLinkToJson(Link);
 				DialogResult = true;
@@ -240,7 +236,6 @@ namespace SymbolicLinkManager
 			// Scenario 2A: Link exists, Target does not exist
 			if (linkExists && !targetExists)
 			{
-				// Move Link to Target, then create new link
 				try
 				{
 					/*
@@ -256,7 +251,6 @@ namespace SymbolicLinkManager
 						File.Move(Link.Link, Link.Target);
 						MessageBox.Show(Link.Link + " moved to " + Link.Target + ".", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
 					}
-					// It must be a link, save it like in Scenario 2B and exit
 					else
 					{
 						SaveLinkToJson(Link);
@@ -282,7 +276,6 @@ namespace SymbolicLinkManager
 			{
 				if (linkIsLink)
 				{
-					// Add to Links.json since the link was missing
 					SaveLinkToJson(Link);
 					MessageBox.Show("Link added to profile.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
 				}
@@ -329,7 +322,6 @@ namespace SymbolicLinkManager
 			}*/
 		}
 
-		// Helper to check if a path is a symbolic link
 		private static bool IsSymbolicLink(string path)
 		{
 			if (!File.Exists(path) && !Directory.Exists(path))
@@ -351,9 +343,7 @@ namespace SymbolicLinkManager
 			using (var process = Process.Start(psi))
 			{
 				process.WaitForExit();
-				bool success = process.ExitCode == 0;
-
-				if (!success)
+				if (process.ExitCode != 0)
 				{
 					MessageBox.Show("Failed to create link. Exit code: " + process.ExitCode, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
 				}
@@ -367,29 +357,23 @@ namespace SymbolicLinkManager
 
 		private void SaveLinkToJson(LinkPair newLink)
 		{
-			string filePath = "Links.json";
 			try
 			{
 				List<LinkPair> links = new List<LinkPair>();
 
-				// Load existing links if the file exists
-				if (File.Exists(filePath))
+				if (File.Exists(LinksJsonPath))
 				{
-					string json = File.ReadAllText(filePath);
+					string json = File.ReadAllText(LinksJsonPath);
 					var linkData = JsonSerializer.Deserialize<LinkData>(json);
 					if (linkData?.Links != null)
-					{
 						links = linkData.Links;
-					}
 				}
 
-				// Add the new link
 				links.Add(newLink);
 
-				// Serialize back to JSON
 				var updatedLinkData = new LinkData { Links = links };
 				string updatedJson = JsonSerializer.Serialize(updatedLinkData, new JsonSerializerOptions { WriteIndented = true });
-				File.WriteAllText(filePath, updatedJson);
+				File.WriteAllText(LinksJsonPath, updatedJson);
 			}
 			catch (Exception ex)
 			{
@@ -412,15 +396,10 @@ namespace SymbolicLinkManager
 
 			command += $" \"{link}\" \"{target}\"";
 
-			// Add ATTRIB command if LinkAttributeHidden or LinkAttributeSystem is checked
 			if (LinkAttributeSystemRadioButton.IsChecked == true)
-			{
 				command += $" && ATTRIB +H +S \"{link}\" /L";
-			}
 			else if (LinkAttributeHiddenRadioButton.IsChecked == true)
-			{
 				command += $" && ATTRIB +H \"{link}\" /L";
-			}
 
 			CommandPromptCommandTextBox.Text = command;
 		}

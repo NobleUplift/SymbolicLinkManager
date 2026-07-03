@@ -45,8 +45,15 @@ WPF desktop app targeting `.NET 8.0-windows`. No MVVM framework — the code-beh
 
 All link creation/modification is done by spawning `cmd.exe /c <command>`. The generated commands use `mklink`, `mklink /D`, `mklink /H`, `mklink /J`, and `ATTRIB +H`/`+S`. Reparse points are detected via `FileAttributes.ReparsePoint`.
 
+### File safety invariant — never delete user files
+
+**Recreate Link must never delete real files.** The delete step uses:
+- `rd /Q "<link>"` for Directory/Junction types — safe: removes the reparse point only; refuses non-empty real directories (no `/S` flag); cannot touch files.
+- `del /F "<link>"` for File/Hard types — removes the link entry; only dangerous if `link.Link` points to a real file rather than a symlink, which would only occur if the entry is miscategorized.
+
+Never add `/S` to `rd` and never use `del /F /S` or equivalent recursive deletes anywhere in Recreate or Delete logic.
+
 ## Known issues / unfinished work
 
 - `SaveProfile_Click` and `LoadProfile_Click` in `MainWindow.xaml.cs` are stub handlers — profile functionality is not implemented.
-- `Profiles.json` has a JSON syntax error (missing closing `}` on the first object).
-- `LinkForm.xaml.cs` line ~247 has a TODO to move `Directory.Move` into a `cmd.exe` call for consistency with the rest of file operations.
+- `LinkForm.xaml.cs` Scenario 2A has a TODO to move `Directory.Move` into a `cmd.exe` call for consistency with the rest of file operations.
