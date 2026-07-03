@@ -368,7 +368,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			return;
 		}
 
-		string fullCmd = $"{deleteCmd} && {mklinkCmd}";
+		bool dirExists = Directory.Exists(link.Link);
+		bool fileExists = !dirExists && File.Exists(link.Link);
+		bool linkPathExists = dirExists || fileExists;
+
+		if (linkPathExists)
+		{
+			bool isReparsePoint = File.GetAttributes(link.Link).HasFlag(FileAttributes.ReparsePoint);
+			if (!isReparsePoint)
+			{
+				string kind = dirExists ? "Directory" : "File";
+				MessageBox.Show($"{kind} exists at this location, please re/move it.\n\n{link.Link}",
+					"Recreate Link", MessageBoxButton.OK, MessageBoxImage.Warning);
+				return;
+			}
+		}
+
+		string fullCmd = linkPathExists ? $"{deleteCmd} && {mklinkCmd}" : mklinkCmd;
 		var psi = new ProcessStartInfo
 		{
 			FileName = "cmd.exe",
