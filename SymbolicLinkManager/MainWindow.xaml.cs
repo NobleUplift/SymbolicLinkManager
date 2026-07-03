@@ -8,6 +8,7 @@ using System.Security.Principal;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace SymbolicLinkManager;
@@ -21,7 +22,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	private static readonly string UserProfilesDir =
 		Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "UserProfiles");
 
-	private bool _isSyncingScroll = false;
 	private bool _suppressRootEvents = false;
 
 	private Profile? _activeProfile = null;
@@ -48,14 +48,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 	public MainWindow()
 	{
+		LinkPairs = new ObservableCollection<LinkPair>();
 		InitializeComponent();
 		DataContext = this;
 		CheckUACStatus();
 
-		LinkPairs = new ObservableCollection<LinkPair>();
 		LoadLinksFromJson();
-		LinkListBox.ItemsSource = LinkPairs;
-		TargetListBox.ItemsSource = LinkPairs;
 		LoadProfiles();
 		ScanAllLinks();
 	}
@@ -139,7 +137,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 	private void FiltersComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
 	{
-		if (LinkPairs == null) return; // fired during InitializeComponent before setup
+		if (LinkDataGrid == null) return; // fired during InitializeComponent before setup
 
 		if (FiltersComboBox.SelectedItem is ComboBoxItem { Tag: (Profile profile, string filePath) })
 		{
@@ -168,8 +166,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 			LinkPairs.Clear();
 			LoadLinksFromJson();
-			LinkListBox.ItemsSource = LinkPairs;
-			TargetListBox.ItemsSource = LinkPairs;
 			ScanAllLinks();
 		}
 	}
@@ -192,10 +188,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		}
 		// Scan without saving — profile validity is display-only
 		foreach (var link in LinkPairs) link.Validate();
-		LinkListBox.Items.Refresh();
-		TargetListBox.Items.Refresh();
-		LinkListBox.SelectedIndex = -1;
-		TargetListBox.SelectedIndex = -1;
+		LinkDataGrid.Items.Refresh();
+		LinkDataGrid.UnselectAll();
 	}
 
 	private void SaveActiveProfile()
@@ -267,82 +261,28 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		p?.WaitForExit();
 	}
 
-	// ── Selection sync ────────────────────────────────────────────────────────
+	// ── Context menu ─────────────────────────────────────────────────────────
 
-	private void LinkListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+	private void LinkDataGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
 	{
-		if (LinkListBox.SelectedItem != null)
-		{
-			int index = LinkListBox.SelectedIndex;
-			TargetListBox.SelectedIndex = index;
-			TargetListBox.ScrollIntoView(TargetListBox.Items[index]);
-			PropertiesPanel.DataContext = LinkPairs[index];
-		}
-		else
-		{
-			foreach (var child in PropertiesPanel.Children)
-				if (child is System.Windows.Controls.CheckBox cb) cb.IsChecked = false;
-		}
+		var row = FindAncestor<DataGridRow>((DependencyObject)e.OriginalSource);
+		if (row != null)
+			LinkDataGrid.SelectedItem = row.Item;
 	}
 
-	private void TargetListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+	private static T FindAncestor<T>(DependencyObject current) where T : DependencyObject
 	{
-		if (TargetListBox.SelectedItem != null)
+		while (current != null)
 		{
-			int index = TargetListBox.SelectedIndex;
-			LinkListBox.SelectedIndex = index;
-			PropertiesPanel.DataContext = LinkPairs[index];
-			LinkListBox.ScrollIntoView(LinkListBox.Items[index]);
-		}
-		else
-		{
-			foreach (var child in PropertiesPanel.Children)
-				if (child is System.Windows.Controls.CheckBox cb) cb.IsChecked = false;
-		}
-	}
-
-	private static ScrollViewer GetScrollViewer(DependencyObject obj)
-	{
-		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(obj); i++)
-		{
-			var child = VisualTreeHelper.GetChild(obj, i);
-			if (child is ScrollViewer sv) return sv;
-			var result = GetScrollViewer(child);
-			if (result != null) return result;
+			if (current is T t) return t;
+			current = VisualTreeHelper.GetParent(current);
 		}
 		return null;
 	}
-
-	private void LinkListBox_ScrollChanged(object sender, ScrollChangedEventArgs e)
-	{
-		if (_isSyncingScroll || e.VerticalChange == 0) return;
-		_isSyncingScroll = true;
-		GetScrollViewer(TargetListBox)?.ScrollToVerticalOffset(e.VerticalOffset);
-		_isSyncingScroll = false;
-	}
-
-	private void TargetListBox_ScrollChanged(object sender, ScrollChangedEventArgs e)
-	{
-		if (_isSyncingScroll || e.VerticalChange == 0) return;
-		_isSyncingScroll = true;
-		GetScrollViewer(LinkListBox)?.ScrollToVerticalOffset(e.VerticalOffset);
-		_isSyncingScroll = false;
-	}
-
-	// ── Context menu helper ───────────────────────────────────────────────────
-
-	private static LinkPair GetContextMenuLinkPair(object sender)
-	{
-		if (sender is MenuItem { Parent: ContextMenu { PlacementTarget: FrameworkElement element } })
-			return element.DataContext as LinkPair;
-		return null;
-	}
-
-	// ── Context menu actions ──────────────────────────────────────────────────
 
 	private void RecreateLink_Click(object sender, RoutedEventArgs e)
 	{
-		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null)
 		{
 			MessageBox.Show("No link selected.", "Recreate Link", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -402,7 +342,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 		link.Validate();
 		if (_activeProfile == null) SaveLinksToJson();
-		RefreshPropertiesPanel();
+		LinkDataGrid.Items.Refresh();
 
 		string combined = string.Join("\n", new[] { output, error }.Where(s => !string.IsNullOrWhiteSpace(s)));
 		string result = p.ExitCode == 0 ? "Success" : $"Failed (exit code {p.ExitCode})";
@@ -414,37 +354,37 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 	private void ShowLink_Click(object sender, RoutedEventArgs e)
 	{
-		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null) return;
 		RunAttrib("-H -S", link.Link);
 		link.LinkAttribute = (int)LinkAttributeEnum.None;
 		if (_activeProfile == null) SaveLinksToJson();
-		RefreshPropertiesPanel();
+		LinkDataGrid.Items.Refresh();
 	}
 
 	private void HideLink_Click(object sender, RoutedEventArgs e)
 	{
-		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null) return;
 		RunAttrib("+H", link.Link);
 		link.LinkAttribute = (int)LinkAttributeEnum.Hidden;
 		if (_activeProfile == null) SaveLinksToJson();
-		RefreshPropertiesPanel();
+		LinkDataGrid.Items.Refresh();
 	}
 
 	private void SystemLink_Click(object sender, RoutedEventArgs e)
 	{
-		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null) return;
 		RunAttrib("+H +S", link.Link);
 		link.LinkAttribute = (int)LinkAttributeEnum.System;
 		if (_activeProfile == null) SaveLinksToJson();
-		RefreshPropertiesPanel();
+		LinkDataGrid.Items.Refresh();
 	}
 
 	private void DeleteLink_Click(object sender, RoutedEventArgs e)
 	{
-		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null) return;
 
 		if (_activeProfile != null)
@@ -461,19 +401,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			LinkPairs.Remove(link);
 			SaveLinksToJson();
 		}
-		RefreshPropertiesPanel();
 	}
 
 	private void OpenLinkRoot_Click(object sender, RoutedEventArgs e)
 	{
-		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null) return;
 		OpenInExplorer(link.Link);
 	}
 
 	private void OpenTargetRoot_Click(object sender, RoutedEventArgs e)
 	{
-		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null) return;
 		OpenInExplorer(link.Target);
 	}
@@ -585,10 +524,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	{
 		foreach (var link in LinkPairs)
 			link.Validate();
-		LinkListBox.Items.Refresh();
-		TargetListBox.Items.Refresh();
-		LinkListBox.SelectedIndex = -1;
-		TargetListBox.SelectedIndex = -1;
+		LinkDataGrid.Items.Refresh();
+		LinkDataGrid.UnselectAll();
 		if (_activeProfile == null) SaveLinksToJson();
 	}
 
@@ -596,14 +533,5 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	{
 		ScanAllLinks();
 		MessageBox.Show("Successfully scanned links.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
-	}
-
-	private void RefreshPropertiesPanel()
-	{
-		if (LinkListBox.SelectedItem != null)
-		{
-			PropertiesPanel.DataContext = null;
-			PropertiesPanel.DataContext = LinkListBox.SelectedItem;
-		}
 	}
 }

@@ -14,7 +14,6 @@
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />
 			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
 			<RowDefinition Height="*" />
 		</Grid.RowDefinitions>
 		<Grid.ColumnDefinitions>
@@ -55,99 +54,127 @@
 			</StackPanel>
 		</Grid>
 
-		<!-- Row 2: Properties panel -->
-		<StackPanel x:Name="PropertiesPanel" Orientation="Horizontal" HorizontalAlignment="Center" Grid.Row="2" Grid.ColumnSpan="2" Visibility="Visible">
-			<CheckBox Content="File"
-				IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1}"
-				IsEnabled="False" />
-			<CheckBox Content="Directory"
-				IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=2}"
-				IsEnabled="False" />
-			<CheckBox Content="Hard"
-				IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=3}"
-				IsEnabled="False" />
-			<CheckBox Content="Junction"
-				IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=4}"
-				IsEnabled="False" />
-			<CheckBox Content="Hidden"
-				IsChecked="{Binding LinkAttribute, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1}"
-				IsEnabled="False" />
-			<CheckBox Content="System"
-				IsChecked="{Binding LinkAttribute, Converter={StaticResource IntEqualsConverter}, ConverterParameter=2}"
-				IsEnabled="False" />
-		</StackPanel>
-
-		<!-- Row 3: List columns -->
-		<DockPanel Grid.Row="3" Grid.Column="0">
-			<TextBlock DockPanel.Dock="Top" Text="Link" FontWeight="Bold" Margin="5" />
-			<ListBox x:Name="LinkListBox" SelectionChanged="LinkListBox_SelectionChanged" ScrollViewer.ScrollChanged="LinkListBox_ScrollChanged">
-				<ListBox.ItemContainerStyle>
-					<Style TargetType="ListBoxItem">
-						<Setter Property="Background" Value="White"/>
-						<Style.Triggers>
-							<MultiDataTrigger>
-								<MultiDataTrigger.Conditions>
-									<Condition Binding="{Binding LinkValidity}" Value="1"/>
-								</MultiDataTrigger.Conditions>
-								<Setter Property="Background" Value="LightGreen"/>
-							</MultiDataTrigger>
-							<DataTrigger Binding="{Binding LinkValidity}" Value="2">
-								<Setter Property="Background" Value="LightCoral"/>
-							</DataTrigger>
-						</Style.Triggers>
-					</Style>
-				</ListBox.ItemContainerStyle>
-				<ListBox.ItemTemplate>
-					<DataTemplate>
-						<TextBlock Text="{Binding Link}">
-							<TextBlock.ContextMenu>
-								<ContextMenu>
-									<MenuItem Header="Open Link Root" Click="OpenLinkRoot_Click" />
-									<MenuItem Header="Recreate Link" Click="RecreateLink_Click" />
-									<MenuItem Header="Show Link" Click="ShowLink_Click" />
-									<MenuItem Header="Hide Link" Click="HideLink_Click" />
-									<MenuItem Header="System Link" Click="SystemLink_Click" />
-									<MenuItem Header="Delete Link" Click="DeleteLink_Click" />
-								</ContextMenu>
-							</TextBlock.ContextMenu>
-						</TextBlock>
-					</DataTemplate>
-				</ListBox.ItemTemplate>
-			</ListBox>
-		</DockPanel>
-
-		<DockPanel Grid.Row="3" Grid.Column="1">
-			<TextBlock DockPanel.Dock="Top" Text="Target" FontWeight="Bold" Margin="5" />
-			<ListBox x:Name="TargetListBox" SelectionChanged="TargetListBox_SelectionChanged" ScrollViewer.ScrollChanged="TargetListBox_ScrollChanged">
-				<ListBox.ItemContainerStyle>
-					<Style TargetType="ListBoxItem">
-						<Setter Property="Background" Value="White"/>
-						<Style.Triggers>
-							<MultiDataTrigger>
-								<MultiDataTrigger.Conditions>
-									<Condition Binding="{Binding TargetValidity}" Value="1"/>
-								</MultiDataTrigger.Conditions>
-								<Setter Property="Background" Value="LightGreen"/>
-							</MultiDataTrigger>
-							<DataTrigger Binding="{Binding TargetValidity}" Value="2">
-								<Setter Property="Background" Value="LightCoral"/>
-							</DataTrigger>
-						</Style.Triggers>
-					</Style>
-				</ListBox.ItemContainerStyle>
-				<ListBox.ItemTemplate>
-					<DataTemplate>
-						<TextBlock Text="{Binding Target}">
-							<TextBlock.ContextMenu>
-								<ContextMenu>
-									<MenuItem Header="Open Target Root" Click="OpenTargetRoot_Click" />
-								</ContextMenu>
-							</TextBlock.ContextMenu>
-						</TextBlock>
-					</DataTemplate>
-				</ListBox.ItemTemplate>
-			</ListBox>
-		</DockPanel>
+		<!-- Row 2: Link list with inline type/attribute checkboxes -->
+		<DataGrid x:Name="LinkDataGrid"
+				  Grid.Row="2" Grid.ColumnSpan="2"
+				  ItemsSource="{Binding LinkPairs}"
+				  AutoGenerateColumns="False"
+				  IsReadOnly="True"
+				  SelectionMode="Single"
+				  SelectionUnit="FullRow"
+				  CanUserSortColumns="False"
+				  CanUserResizeRows="False"
+				  CanUserReorderColumns="False"
+				  HeadersVisibility="Column"
+				  PreviewMouseRightButtonDown="LinkDataGrid_PreviewMouseRightButtonDown">
+			<DataGrid.ContextMenu>
+				<ContextMenu>
+					<MenuItem Header="Open Link Root" Click="OpenLinkRoot_Click" />
+					<MenuItem Header="Open Target Root" Click="OpenTargetRoot_Click" />
+					<MenuItem Header="Recreate Link" Click="RecreateLink_Click" />
+					<MenuItem Header="Show Link" Click="ShowLink_Click" />
+					<MenuItem Header="Hide Link" Click="HideLink_Click" />
+					<MenuItem Header="System Link" Click="SystemLink_Click" />
+					<MenuItem Header="Delete Link" Click="DeleteLink_Click" />
+				</ContextMenu>
+			</DataGrid.ContextMenu>
+			<DataGrid.Columns>
+				<DataGridTemplateColumn Width="28" CanUserResize="False">
+					<DataGridTemplateColumn.Header>
+						<TextBlock Text="LF" ToolTip="Link File" />
+					</DataGridTemplateColumn.Header>
+					<DataGridTemplateColumn.CellTemplate>
+						<DataTemplate>
+							<CheckBox IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1, Mode=OneWay}"
+									  IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+						</DataTemplate>
+					</DataGridTemplateColumn.CellTemplate>
+				</DataGridTemplateColumn>
+				<DataGridTemplateColumn Width="28" CanUserResize="False">
+					<DataGridTemplateColumn.Header>
+						<TextBlock Text="LD" ToolTip="Link Directory" />
+					</DataGridTemplateColumn.Header>
+					<DataGridTemplateColumn.CellTemplate>
+						<DataTemplate>
+							<CheckBox IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=2, Mode=OneWay}"
+									  IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+						</DataTemplate>
+					</DataGridTemplateColumn.CellTemplate>
+				</DataGridTemplateColumn>
+				<DataGridTemplateColumn Width="28" CanUserResize="False">
+					<DataGridTemplateColumn.Header>
+						<TextBlock Text="LH" ToolTip="Link Hard" />
+					</DataGridTemplateColumn.Header>
+					<DataGridTemplateColumn.CellTemplate>
+						<DataTemplate>
+							<CheckBox IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=3, Mode=OneWay}"
+									  IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+						</DataTemplate>
+					</DataGridTemplateColumn.CellTemplate>
+				</DataGridTemplateColumn>
+				<DataGridTemplateColumn Width="28" CanUserResize="False">
+					<DataGridTemplateColumn.Header>
+						<TextBlock Text="LJ" ToolTip="Link Junction" />
+					</DataGridTemplateColumn.Header>
+					<DataGridTemplateColumn.CellTemplate>
+						<DataTemplate>
+							<CheckBox IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=4, Mode=OneWay}"
+									  IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+						</DataTemplate>
+					</DataGridTemplateColumn.CellTemplate>
+				</DataGridTemplateColumn>
+				<DataGridTemplateColumn Width="28" CanUserResize="False">
+					<DataGridTemplateColumn.Header>
+						<TextBlock Text="AH" ToolTip="Attribute Hidden" />
+					</DataGridTemplateColumn.Header>
+					<DataGridTemplateColumn.CellTemplate>
+						<DataTemplate>
+							<CheckBox IsChecked="{Binding LinkAttribute, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1, Mode=OneWay}"
+									  IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+						</DataTemplate>
+					</DataGridTemplateColumn.CellTemplate>
+				</DataGridTemplateColumn>
+				<DataGridTemplateColumn Width="28" CanUserResize="False">
+					<DataGridTemplateColumn.Header>
+						<TextBlock Text="AS" ToolTip="Attribute System" />
+					</DataGridTemplateColumn.Header>
+					<DataGridTemplateColumn.CellTemplate>
+						<DataTemplate>
+							<CheckBox IsChecked="{Binding LinkAttribute, Converter={StaticResource IntEqualsConverter}, ConverterParameter=2, Mode=OneWay}"
+									  IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+						</DataTemplate>
+					</DataGridTemplateColumn.CellTemplate>
+				</DataGridTemplateColumn>
+				<DataGridTextColumn Header="Link" Binding="{Binding Link}" Width="*">
+					<DataGridTextColumn.CellStyle>
+						<Style TargetType="DataGridCell">
+							<Style.Triggers>
+								<DataTrigger Binding="{Binding LinkValidity}" Value="1">
+									<Setter Property="Background" Value="LightGreen" />
+								</DataTrigger>
+								<DataTrigger Binding="{Binding LinkValidity}" Value="2">
+									<Setter Property="Background" Value="LightCoral" />
+								</DataTrigger>
+							</Style.Triggers>
+						</Style>
+					</DataGridTextColumn.CellStyle>
+				</DataGridTextColumn>
+				<DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="*">
+					<DataGridTextColumn.CellStyle>
+						<Style TargetType="DataGridCell">
+							<Style.Triggers>
+								<DataTrigger Binding="{Binding TargetValidity}" Value="1">
+									<Setter Property="Background" Value="LightGreen" />
+								</DataTrigger>
+								<DataTrigger Binding="{Binding TargetValidity}" Value="2">
+									<Setter Property="Background" Value="LightCoral" />
+								</DataTrigger>
+							</Style.Triggers>
+						</Style>
+					</DataGridTextColumn.CellStyle>
+				</DataGridTextColumn>
+			</DataGrid.Columns>
+		</DataGrid>
 
 	</Grid>
 </Window>
