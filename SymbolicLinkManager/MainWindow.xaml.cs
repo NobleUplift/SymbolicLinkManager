@@ -1,33 +1,32 @@
 using SymbolicLinkManager.Json;
+using SymbolicLinkManager.Services;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Security.Principal;
-using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace SymbolicLinkManager;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
 public partial class MainWindow : Window, INotifyPropertyChanged
 {
 	private static readonly string LinksJsonPath =
 		Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Links.json");
+	private static readonly string ProfilesDir =
+		Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Profiles");
+	private static readonly string UserProfilesDir =
+		Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "UserProfiles");
 
 	private bool _isSyncingScroll = false;
+	private bool _suppressRootEvents = false;
+
+	private Profile? _activeProfile = null;
+	private string _activeLinkRoot = "";
+	private string _activeTargetRoot = "";
 
 	private bool _isAdmin = false;
 	public bool IsAdmin
@@ -43,9 +42,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	public event PropertyChangedEventHandler PropertyChanged;
 
 	private void OnPropertyChanged(string propertyName)
-	{
-		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-	}
+		=> PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
 	public ObservableCollection<LinkPair> LinkPairs { get; set; }
 
@@ -59,25 +56,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		LoadLinksFromJson();
 		LinkListBox.ItemsSource = LinkPairs;
 		TargetListBox.ItemsSource = LinkPairs;
+		LoadProfiles();
 		ScanAllLinks();
 	}
 
 	private void CheckUACStatus()
 	{
-		using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
-		{
-			WindowsPrincipal principal = new WindowsPrincipal(identity);
-			IsAdmin = principal.IsInRole(WindowsBuiltInRole.Administrator);
-		}
+		using var identity = WindowsIdentity.GetCurrent();
+		var principal = new WindowsPrincipal(identity);
+		IsAdmin = principal.IsInRole(WindowsBuiltInRole.Administrator);
 
 		if (!IsAdmin)
 		{
 			MessageBox.Show(
 				"The program is not running with User Account Control (UAC) enabled. Some features may not work correctly.",
-				"UAC Warning",
-				MessageBoxButton.OK,
-				MessageBoxImage.Warning
-			);
+				"UAC Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
 		}
 	}
 
@@ -90,12 +83,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 				string json = File.ReadAllText(LinksJsonPath);
 				var linkData = JsonSerializer.Deserialize<LinkData>(json);
 				if (linkData?.Links != null)
-				{
 					foreach (var link in linkData.Links)
-					{
 						LinkPairs.Add(link);
-					}
-				}
 			}
 			catch (Exception ex)
 			{
@@ -122,6 +111,149 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		}
 	}
 
+	// ── Profile loading ───────────────────────────────────────────────────────
+
+	private void LoadProfiles()
+	{
+		// Keep "< All Links >" as first item, remove any previously loaded profiles
+		while (FiltersComboBox.Items.Count > 1)
+			FiltersComboBox.Items.RemoveAt(1);
+
+		foreach (var dir in new[] { ProfilesDir, UserProfilesDir })
+		{
+			if (!Directory.Exists(dir)) continue;
+			foreach (var file in Directory.GetFiles(dir, "*.json").OrderBy(f => f))
+			{
+				try
+				{
+					var profile = JsonSerializer.Deserialize<Profile>(File.ReadAllText(file),
+						new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+					if (profile == null) continue;
+					var item = new ComboBoxItem { Content = profile.Name, Tag = (profile, file) };
+					FiltersComboBox.Items.Add(item);
+				}
+				catch { /* skip malformed profiles */ }
+			}
+		}
+	}
+
+	private void FiltersComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+	{
+		if (LinkPairs == null) return; // fired during InitializeComponent before setup
+
+		if (FiltersComboBox.SelectedItem is ComboBoxItem { Tag: (Profile profile, string filePath) })
+		{
+			_activeProfile = profile;
+			RootSelectorRow.Visibility = Visibility.Visible;
+			AddLinkButton.Visibility = Visibility.Visible;
+			AddLinkButton.IsEnabled = !profile.IsReadOnly;
+
+			_suppressRootEvents = true;
+			LinkRootComboBox.ItemsSource = profile.DefaultLinkRoots;
+			TargetRootComboBox.ItemsSource = profile.DefaultTargetRoots;
+			LinkRootComboBox.SelectedIndex = profile.DefaultLinkRoots.Count > 0 ? 0 : -1;
+			TargetRootComboBox.SelectedIndex = profile.DefaultTargetRoots.Count > 0 ? 0 : -1;
+			_activeLinkRoot = profile.DefaultLinkRoots.FirstOrDefault() ?? "";
+			_activeTargetRoot = profile.DefaultTargetRoots.FirstOrDefault() ?? "";
+			_suppressRootEvents = false;
+
+			LoadProfileLinks();
+		}
+		else
+		{
+			// "< All Links >" selected
+			_activeProfile = null;
+			RootSelectorRow.Visibility = Visibility.Collapsed;
+			AddLinkButton.Visibility = Visibility.Collapsed;
+
+			LinkPairs.Clear();
+			LoadLinksFromJson();
+			LinkListBox.ItemsSource = LinkPairs;
+			TargetListBox.ItemsSource = LinkPairs;
+			ScanAllLinks();
+		}
+	}
+
+	private void LoadProfileLinks()
+	{
+		if (_activeProfile == null) return;
+
+		LinkPairs.Clear();
+		foreach (var entry in _activeProfile.Links)
+		{
+			var pair = new LinkPair
+			{
+				Link = VariableExpander.Resolve(_activeLinkRoot, entry.RelativeLinkPath),
+				Target = VariableExpander.Resolve(_activeTargetRoot, entry.RelativeTargetPath),
+				LinkType = entry.LinkType,
+				LinkAttribute = entry.LinkAttribute
+			};
+			LinkPairs.Add(pair);
+		}
+		// Scan without saving — profile validity is display-only
+		foreach (var link in LinkPairs) link.Validate();
+		LinkListBox.Items.Refresh();
+		TargetListBox.Items.Refresh();
+		LinkListBox.SelectedIndex = -1;
+		TargetListBox.SelectedIndex = -1;
+	}
+
+	private void SaveActiveProfile()
+	{
+		if (_activeProfile == null) return;
+		if (FiltersComboBox.SelectedItem is ComboBoxItem { Tag: (Profile _, string filePath) })
+		{
+			var json = JsonSerializer.Serialize(_activeProfile, new JsonSerializerOptions { WriteIndented = true });
+			File.WriteAllText(filePath, json);
+		}
+	}
+
+	// ── Root ComboBox handlers ────────────────────────────────────────────────
+
+	private void LinkRootComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+	{
+		if (_suppressRootEvents) return;
+		if (LinkRootComboBox.SelectedItem is string root)
+		{
+			_activeLinkRoot = root;
+			LoadProfileLinks();
+		}
+	}
+
+	private void LinkRootComboBox_KeyUp(object sender, System.Windows.Input.KeyEventArgs e)
+	{
+		if (_suppressRootEvents) return;
+		string text = LinkRootComboBox.Text;
+		if (text != _activeLinkRoot)
+		{
+			_activeLinkRoot = text;
+			LoadProfileLinks();
+		}
+	}
+
+	private void TargetRootComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+	{
+		if (_suppressRootEvents) return;
+		if (TargetRootComboBox.SelectedItem is string root)
+		{
+			_activeTargetRoot = root;
+			LoadProfileLinks();
+		}
+	}
+
+	private void TargetRootComboBox_KeyUp(object sender, System.Windows.Input.KeyEventArgs e)
+	{
+		if (_suppressRootEvents) return;
+		string text = TargetRootComboBox.Text;
+		if (text != _activeTargetRoot)
+		{
+			_activeTargetRoot = text;
+			LoadProfileLinks();
+		}
+	}
+
+	// ── Attrib helper ─────────────────────────────────────────────────────────
+
 	private void RunAttrib(string flags, string path)
 	{
 		var psi = new ProcessStartInfo
@@ -135,22 +267,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		p?.WaitForExit();
 	}
 
+	// ── Selection sync ────────────────────────────────────────────────────────
+
 	private void LinkListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
 	{
 		if (LinkListBox.SelectedItem != null)
 		{
 			int index = LinkListBox.SelectedIndex;
 			TargetListBox.SelectedIndex = index;
-			TargetListBox.ScrollIntoView(TargetListBox.Items[LinkListBox.SelectedIndex]);
+			TargetListBox.ScrollIntoView(TargetListBox.Items[index]);
 			PropertiesPanel.DataContext = LinkPairs[index];
 		}
 		else
 		{
 			foreach (var child in PropertiesPanel.Children)
-			{
-				if (child is CheckBox cb)
-					cb.IsChecked = false;
-			}
+				if (child is System.Windows.Controls.CheckBox cb) cb.IsChecked = false;
 		}
 	}
 
@@ -161,15 +292,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			int index = TargetListBox.SelectedIndex;
 			LinkListBox.SelectedIndex = index;
 			PropertiesPanel.DataContext = LinkPairs[index];
-			LinkListBox.ScrollIntoView(LinkListBox.Items[TargetListBox.SelectedIndex]);
+			LinkListBox.ScrollIntoView(LinkListBox.Items[index]);
 		}
 		else
 		{
 			foreach (var child in PropertiesPanel.Children)
-			{
-				if (child is CheckBox cb)
-					cb.IsChecked = false;
-			}
+				if (child is System.Windows.Controls.CheckBox cb) cb.IsChecked = false;
 		}
 	}
 
@@ -201,12 +329,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		_isSyncingScroll = false;
 	}
 
+	// ── Context menu helper ───────────────────────────────────────────────────
+
 	private static LinkPair GetContextMenuLinkPair(object sender)
 	{
 		if (sender is MenuItem { Parent: ContextMenu { PlacementTarget: FrameworkElement element } })
 			return element.DataContext as LinkPair;
 		return null;
 	}
+
+	// ── Context menu actions ──────────────────────────────────────────────────
 
 	private void RecreateLink_Click(object sender, RoutedEventArgs e)
 	{
@@ -253,79 +385,163 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		p.WaitForExit();
 
 		link.Validate();
-		SaveLinksToJson();
+		if (_activeProfile == null) SaveLinksToJson();
 		RefreshPropertiesPanel();
 
 		string combined = string.Join("\n", new[] { output, error }.Where(s => !string.IsNullOrWhiteSpace(s)));
 		string result = p.ExitCode == 0 ? "Success" : $"Failed (exit code {p.ExitCode})";
 		MessageBox.Show(
 			$"Command:\n{fullCmd}\n\n{result}\n{combined}".Trim(),
-			"Recreate Link",
-			MessageBoxButton.OK,
-			p.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Error
-		);
+			"Recreate Link", MessageBoxButton.OK,
+			p.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Error);
 	}
 
 	private void ShowLink_Click(object sender, RoutedEventArgs e)
 	{
-		if (LinkListBox.SelectedItem is LinkPair link)
-		{
-			RunAttrib("-H -S", link.Link);
-			link.LinkAttribute = (int)LinkAttributeEnum.None;
-			SaveLinksToJson();
-			RefreshPropertiesPanel();
-		}
+		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		if (link == null) return;
+		RunAttrib("-H -S", link.Link);
+		link.LinkAttribute = (int)LinkAttributeEnum.None;
+		if (_activeProfile == null) SaveLinksToJson();
+		RefreshPropertiesPanel();
 	}
 
 	private void HideLink_Click(object sender, RoutedEventArgs e)
 	{
-		if (LinkListBox.SelectedItem is LinkPair link)
-		{
-			RunAttrib("+H", link.Link);
-			link.LinkAttribute = (int)LinkAttributeEnum.Hidden;
-			SaveLinksToJson();
-			RefreshPropertiesPanel();
-		}
+		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		if (link == null) return;
+		RunAttrib("+H", link.Link);
+		link.LinkAttribute = (int)LinkAttributeEnum.Hidden;
+		if (_activeProfile == null) SaveLinksToJson();
+		RefreshPropertiesPanel();
 	}
 
 	private void SystemLink_Click(object sender, RoutedEventArgs e)
 	{
-		if (LinkListBox.SelectedItem is LinkPair link)
-		{
-			RunAttrib("+H +S", link.Link);
-			link.LinkAttribute = (int)LinkAttributeEnum.System;
-			SaveLinksToJson();
-			RefreshPropertiesPanel();
-		}
+		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		if (link == null) return;
+		RunAttrib("+H +S", link.Link);
+		link.LinkAttribute = (int)LinkAttributeEnum.System;
+		if (_activeProfile == null) SaveLinksToJson();
+		RefreshPropertiesPanel();
 	}
 
 	private void DeleteLink_Click(object sender, RoutedEventArgs e)
 	{
-		if (LinkListBox.SelectedItem is LinkPair link)
+		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		if (link == null) return;
+
+		if (_activeProfile != null)
+		{
+			// Find and remove the corresponding profile entry by resolved path
+			int index = LinkPairs.IndexOf(link);
+			if (index >= 0 && index < _activeProfile.Links.Count)
+				_activeProfile.Links.RemoveAt(index);
+			SaveActiveProfile();
+			LoadProfileLinks();
+		}
+		else
 		{
 			LinkPairs.Remove(link);
 			SaveLinksToJson();
-			RefreshPropertiesPanel();
 		}
+		RefreshPropertiesPanel();
 	}
+
+	// ── Toolbar buttons ───────────────────────────────────────────────────────
 
 	private void SaveProfile_Click(object sender, RoutedEventArgs e)
 	{
-		// Implement logic to save the profile
+		if (_activeProfile == null)
+		{
+			MessageBox.Show("Select a profile first.", "Save Profile", MessageBoxButton.OK, MessageBoxImage.Information);
+			return;
+		}
+
+		if (_activeProfile.IsReadOnly)
+		{
+			string? name = InputDialog.Show(
+				"Enter a name for your copy of this profile:", "Save Profile As", _activeProfile.Name);
+			if (string.IsNullOrWhiteSpace(name)) return;
+
+			Directory.CreateDirectory(UserProfilesDir);
+			string safeName = string.Concat(name.Split(Path.GetInvalidFileNameChars()));
+			string destPath = Path.Combine(UserProfilesDir, safeName + ".json");
+
+			var copy = new Profile
+			{
+				Name = name,
+				IsReadOnly = false,
+				DefaultLinkRoots = new List<string>(_activeProfile.DefaultLinkRoots),
+				DefaultTargetRoots = new List<string>(_activeProfile.DefaultTargetRoots),
+				Links = _activeProfile.Links.Select(l => new ProfileLinkEntry
+				{
+					RelativeLinkPath = l.RelativeLinkPath,
+					RelativeTargetPath = l.RelativeTargetPath,
+					LinkType = l.LinkType,
+					LinkAttribute = l.LinkAttribute
+				}).ToList()
+			};
+
+			var json = JsonSerializer.Serialize(copy, new JsonSerializerOptions { WriteIndented = true });
+			File.WriteAllText(destPath, json);
+
+			LoadProfiles();
+
+			// Select the newly saved profile
+			foreach (ComboBoxItem item in FiltersComboBox.Items)
+			{
+				if (item.Tag is (Profile p, string _) && p.Name == name)
+				{
+					FiltersComboBox.SelectedItem = item;
+					break;
+				}
+			}
+		}
+		else
+		{
+			SaveActiveProfile();
+			MessageBox.Show("Profile saved.", "Save Profile", MessageBoxButton.OK, MessageBoxImage.Information);
+		}
 	}
 
 	private void LoadProfile_Click(object sender, RoutedEventArgs e)
 	{
-		// Implement logic to load the profile
+		// Profiles are loaded automatically at startup from the Profiles/ and UserProfiles/ dirs.
+		// This button reloads them in case files were added externally.
+		LoadProfiles();
+		MessageBox.Show("Profiles reloaded.", "Load Profile", MessageBoxButton.OK, MessageBoxImage.Information);
 	}
 
 	private void CreateLink_Click(object sender, RoutedEventArgs e)
 	{
-		var linkForm = new LinkForm();
-		linkForm.IsAdmin = this.IsAdmin;
-		if (linkForm.ShowDialog() == true)
+		string linkRoot = _activeProfile != null ? VariableExpander.Expand(_activeLinkRoot) : null;
+		string targetRoot = _activeProfile != null ? VariableExpander.Expand(_activeTargetRoot) : null;
+		var linkForm = new LinkForm(initialLinkRoot: linkRoot, initialTargetRoot: targetRoot)
 		{
+			IsAdmin = this.IsAdmin
+		};
+		if (linkForm.ShowDialog() == true && _activeProfile == null)
 			LinkPairs.Add(linkForm.Link);
+	}
+
+	private void AddLink_Click(object sender, RoutedEventArgs e)
+	{
+		if (_activeProfile == null) return;
+
+		if (_activeProfile.IsReadOnly)
+		{
+			MessageBox.Show("This is a read-only profile. Use 'Save Profile' to create a personal copy first.",
+				"Add Link", MessageBoxButton.OK, MessageBoxImage.Information);
+			return;
+		}
+
+		var form = new AddLinkForm(_activeLinkRoot, _activeTargetRoot);
+		if (form.ShowDialog() == true)
+		{
+			_activeProfile.Links.Add(form.Entry);
+			SaveActiveProfile();
+			LoadProfileLinks();
 		}
 	}
 
@@ -337,7 +553,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		TargetListBox.Items.Refresh();
 		LinkListBox.SelectedIndex = -1;
 		TargetListBox.SelectedIndex = -1;
-		SaveLinksToJson();
+		if (_activeProfile == null) SaveLinksToJson();
 	}
 
 	private void ScanLinks_Click(object sender, RoutedEventArgs e)

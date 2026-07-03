@@ -14,6 +14,7 @@
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />
 			<RowDefinition Height="Auto" />
+			<RowDefinition Height="Auto" />
 			<RowDefinition Height="*" />
 		</Grid.RowDefinitions>
 		<Grid.ColumnDefinitions>
@@ -21,19 +22,63 @@
 			<ColumnDefinition Width="*" />
 		</Grid.ColumnDefinitions>
 
-		<StackPanel Grid.Row="0" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Center" Margin="5">
+		<!-- Row 0: Toolbar -->
+		<StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="5">
 			<Label Content="Filters" VerticalAlignment="Center" Margin="5" />
-			<ComboBox x:Name="FiltersComboBox" Width="150" Margin="5">
+			<ComboBox x:Name="FiltersComboBox" Width="150" Margin="5" SelectionChanged="FiltersComboBox_SelectionChanged">
 				<ComboBoxItem Content="&lt; All Links &gt;" IsSelected="True" />
-				<!-- Add more filter options here -->
 			</ComboBox>
 			<Button Content="Save Profile" Click="SaveProfile_Click" Margin="5" Height="26" />
 			<Button Content="Load Profile" Click="LoadProfile_Click" Margin="5" Height="26" />
 			<Button Content="Create Link" Click="CreateLink_Click" Margin="5" Height="26" />
+			<Button x:Name="AddLinkButton" Content="Add Link to Profile" Click="AddLink_Click" Margin="5" Height="26" Visibility="Collapsed" />
 			<Button Content="Scan Links" Click="ScanLinks_Click" Margin="5" Height="26" />
 		</StackPanel>
 
-		<DockPanel Grid.Row="2" Grid.Column="0">
+		<!-- Row 1: Root selectors (shown only when a profile is active) -->
+		<Grid x:Name="RootSelectorRow" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Collapsed">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="*" />
+				<ColumnDefinition Width="*" />
+			</Grid.ColumnDefinitions>
+			<StackPanel Grid.Column="0" Orientation="Horizontal" Margin="5,2">
+				<TextBlock Text="Link Root" FontWeight="Bold" Margin="5" VerticalAlignment="Center" />
+				<ComboBox x:Name="LinkRootComboBox" Width="300" IsEditable="True"
+				          SelectionChanged="LinkRootComboBox_SelectionChanged"
+				          KeyUp="LinkRootComboBox_KeyUp" />
+			</StackPanel>
+			<StackPanel Grid.Column="1" Orientation="Horizontal" Margin="5,2">
+				<TextBlock Text="Target Root" FontWeight="Bold" Margin="5" VerticalAlignment="Center" />
+				<ComboBox x:Name="TargetRootComboBox" Width="300" IsEditable="True"
+				          SelectionChanged="TargetRootComboBox_SelectionChanged"
+				          KeyUp="TargetRootComboBox_KeyUp" />
+			</StackPanel>
+		</Grid>
+
+		<!-- Row 2: Properties panel -->
+		<StackPanel x:Name="PropertiesPanel" Orientation="Horizontal" HorizontalAlignment="Center" Grid.Row="2" Grid.ColumnSpan="2" Visibility="Visible">
+			<CheckBox Content="File"
+				IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1}"
+				IsEnabled="False" />
+			<CheckBox Content="Directory"
+				IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=2}"
+				IsEnabled="False" />
+			<CheckBox Content="Hard"
+				IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=3}"
+				IsEnabled="False" />
+			<CheckBox Content="Junction"
+				IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=4}"
+				IsEnabled="False" />
+			<CheckBox Content="Hidden"
+				IsChecked="{Binding LinkAttribute, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1}"
+				IsEnabled="False" />
+			<CheckBox Content="System"
+				IsChecked="{Binding LinkAttribute, Converter={StaticResource IntEqualsConverter}, ConverterParameter=2}"
+				IsEnabled="False" />
+		</StackPanel>
+
+		<!-- Row 3: List columns -->
+		<DockPanel Grid.Row="3" Grid.Column="0">
 			<TextBlock DockPanel.Dock="Top" Text="Link" FontWeight="Bold" Margin="5" />
 			<ListBox x:Name="LinkListBox" SelectionChanged="LinkListBox_SelectionChanged" ScrollViewer.ScrollChanged="LinkListBox_ScrollChanged">
 				<ListBox.ItemContainerStyle>
@@ -70,7 +115,7 @@
 			</ListBox>
 		</DockPanel>
 
-		<DockPanel Grid.Row="2" Grid.Column="1">
+		<DockPanel Grid.Row="3" Grid.Column="1">
 			<TextBlock DockPanel.Dock="Top" Text="Target" FontWeight="Bold" Margin="5" />
 			<ListBox x:Name="TargetListBox" SelectionChanged="TargetListBox_SelectionChanged" ScrollViewer.ScrollChanged="TargetListBox_ScrollChanged">
 				<ListBox.ItemContainerStyle>
@@ -107,25 +152,5 @@
 			</ListBox>
 		</DockPanel>
 
-		<StackPanel x:Name="PropertiesPanel" Orientation="Horizontal" HorizontalAlignment="Center" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Visible">
-			<CheckBox Content="File"
-				IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1}"
-				IsEnabled="False" />
-			<CheckBox Content="Directory"
-				IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=2}"
-				IsEnabled="False" />
-			<CheckBox Content="Hard"
-				IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=3}"
-				IsEnabled="False" />
-			<CheckBox Content="Junction"
-				IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=4}"
-				IsEnabled="False" />
-			<CheckBox Content="Hidden"
-				IsChecked="{Binding LinkAttribute, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1}"
-				IsEnabled="False" />
-			<CheckBox Content="System"
-				IsChecked="{Binding LinkAttribute, Converter={StaticResource IntEqualsConverter}, ConverterParameter=2}"
-				IsEnabled="False" />
-		</StackPanel>
 	</Grid>
 </Window>

@@ -7,6 +7,10 @@
 Links.json
 Links - Copy.json
 
+## User-saved profiles (contain local paths)
+SymbolicLinkManager/UserProfiles/
+UserProfiles/
+
 ## Visual Studio / C# / WPF .gitignore
 
 # User-specific files

@@ -1,0 +1,13 @@
+{
+  "Name": "Cross-Drive Relocation",
+  "IsReadOnly": true,
+  "DefaultLinkRoots": [ "%USERPROFILE%" ],
+  "DefaultTargetRoots": [ "%USERPROFILE:C=D%" ],
+  "Links": [
+    { "RelativeLinkPath": ".eclipse",    "RelativeTargetPath": "AppData\\Roaming\\.eclipse", "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".m2",         "RelativeTargetPath": "AppData\\Roaming\\.m2",      "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".ssh",        "RelativeTargetPath": "AppData\\Roaming\\.ssh",     "LinkType": 4, "LinkAttribute": 1 },
+    { "RelativeLinkPath": "Downloads",   "RelativeTargetPath": "Downloads",                  "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Saved Games", "RelativeTargetPath": "Saved Games",                "LinkType": 4, "LinkAttribute": 0 }
+  ]
+}

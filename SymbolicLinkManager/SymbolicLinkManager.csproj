@@ -13,7 +13,7 @@
 		<None Include="Links.json">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</None>
-		<None Include="Profiles.json">
+		<None Include="Profiles\*.json">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>

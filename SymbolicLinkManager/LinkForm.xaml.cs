@@ -51,7 +51,7 @@ namespace SymbolicLinkManager
 
 		public LinkPair Link { get; private set; }
 
-		public LinkForm(LinkPair link = null)
+		public LinkForm(LinkPair link = null, string initialLinkRoot = null, string initialTargetRoot = null)
 		{
 			InitializeComponent();
 			DataContext = this;
@@ -65,6 +65,11 @@ namespace SymbolicLinkManager
 			LinkAttributeNoneRadioButton.Checked += (s, e) => UpdateCommandPromptCommand();
 			LinkAttributeHiddenRadioButton.Checked += (s, e) => UpdateCommandPromptCommand();
 			LinkAttributeSystemRadioButton.Checked += (s, e) => UpdateCommandPromptCommand();
+
+			if (!string.IsNullOrEmpty(initialLinkRoot))
+				LinkTextBox.Text = initialLinkRoot + "\\";
+			if (!string.IsNullOrEmpty(initialTargetRoot))
+				TargetTextBox.Text = initialTargetRoot + "\\";
 
 			if (link != null)
 			{
