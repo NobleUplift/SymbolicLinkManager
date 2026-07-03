@@ -1,11 +1,11 @@
-﻿<Window x:Class="SymbolicLinkManager.MainWindow"
+<Window x:Class="SymbolicLinkManager.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SymbolicLinkManager" xmlns:converters="clr-namespace:SymbolicLinkManager.Converters"
 		mc:Ignorable="d"
-        Title="Symbolic Link Manager" Height="Auto	" Width="800">
+        Title="Symbolic Link Manager" Height="600" Width="800" MinWidth="620" MinHeight="300">
 	<Window.Resources>
 		<converters:BoolToHideConverter x:Key="BoolToHideConverter" />
 		<converters:IntEqualsConverter x:Key="IntEqualsConverter" />
@@ -33,9 +33,9 @@
 			<Button Content="Scan Links" Click="ScanLinks_Click" Margin="5" Height="26" />
 		</StackPanel>
 
-		<StackPanel Grid.Row="2" Grid.Column="0">
-			<TextBlock Text="Link" FontWeight="Bold" Margin="5" />
-			<ListBox x:Name="LinkListBox" SelectionChanged="LinkListBox_SelectionChanged" ScrollViewer.ScrollChanged="LinkListBox_ScrollChanged" Height="500" MaxHeight="1000">
+		<DockPanel Grid.Row="2" Grid.Column="0">
+			<TextBlock DockPanel.Dock="Top" Text="Link" FontWeight="Bold" Margin="5" />
+			<ListBox x:Name="LinkListBox" SelectionChanged="LinkListBox_SelectionChanged" ScrollViewer.ScrollChanged="LinkListBox_ScrollChanged">
 				<ListBox.ItemContainerStyle>
 					<Style TargetType="ListBoxItem">
 						<Setter Property="Background" Value="White"/>
@@ -68,11 +68,11 @@
 					</DataTemplate>
 				</ListBox.ItemTemplate>
 			</ListBox>
-		</StackPanel>
+		</DockPanel>
 
-		<StackPanel Grid.Row="2" Grid.Column="1">
-			<TextBlock Text="Target" FontWeight="Bold" Margin="5" />
-			<ListBox x:Name="TargetListBox" SelectionChanged="TargetListBox_SelectionChanged" ScrollViewer.ScrollChanged="TargetListBox_ScrollChanged" Height="500" MaxHeight="1000">
+		<DockPanel Grid.Row="2" Grid.Column="1">
+			<TextBlock DockPanel.Dock="Top" Text="Target" FontWeight="Bold" Margin="5" />
+			<ListBox x:Name="TargetListBox" SelectionChanged="TargetListBox_SelectionChanged" ScrollViewer.ScrollChanged="TargetListBox_ScrollChanged">
 				<ListBox.ItemContainerStyle>
 					<Style TargetType="ListBoxItem">
 						<Setter Property="Background" Value="White"/>
@@ -105,7 +105,7 @@
 					</DataTemplate>
 				</ListBox.ItemTemplate>
 			</ListBox>
-		</StackPanel>
+		</DockPanel>
 
 		<StackPanel x:Name="PropertiesPanel" Orientation="Horizontal" HorizontalAlignment="Center" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Visible">
 			<CheckBox Content="File"
