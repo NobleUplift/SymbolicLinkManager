@@ -81,7 +81,7 @@
 			<DataGrid.Columns>
 				<DataGridTemplateColumn Width="28" CanUserResize="False">
 					<DataGridTemplateColumn.Header>
-						<TextBlock Text="LF" ToolTip="Link File" />
+						<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" ToolTip="Link File" />
 					</DataGridTemplateColumn.Header>
 					<DataGridTemplateColumn.CellTemplate>
 						<DataTemplate>
@@ -92,7 +92,7 @@
 				</DataGridTemplateColumn>
 				<DataGridTemplateColumn Width="28" CanUserResize="False">
 					<DataGridTemplateColumn.Header>
-						<TextBlock Text="LD" ToolTip="Link Directory" />
+						<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE188;" ToolTip="Link Directory" />
 					</DataGridTemplateColumn.Header>
 					<DataGridTemplateColumn.CellTemplate>
 						<DataTemplate>
@@ -103,7 +103,7 @@
 				</DataGridTemplateColumn>
 				<DataGridTemplateColumn Width="28" CanUserResize="False">
 					<DataGridTemplateColumn.Header>
-						<TextBlock Text="LH" ToolTip="Link Hard" />
+						<TextBlock Text="&#x25C6;" ToolTip="Link Hard" />
 					</DataGridTemplateColumn.Header>
 					<DataGridTemplateColumn.CellTemplate>
 						<DataTemplate>
@@ -114,7 +114,7 @@
 				</DataGridTemplateColumn>
 				<DataGridTemplateColumn Width="28" CanUserResize="False">
 					<DataGridTemplateColumn.Header>
-						<TextBlock Text="LJ" ToolTip="Link Junction" />
+						<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE71B;" ToolTip="Link Junction" />
 					</DataGridTemplateColumn.Header>
 					<DataGridTemplateColumn.CellTemplate>
 						<DataTemplate>
@@ -125,7 +125,7 @@
 				</DataGridTemplateColumn>
 				<DataGridTemplateColumn Width="28" CanUserResize="False">
 					<DataGridTemplateColumn.Header>
-						<TextBlock Text="AH" ToolTip="Attribute Hidden" />
+						<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE052;" ToolTip="Attribute Hidden" />
 					</DataGridTemplateColumn.Header>
 					<DataGridTemplateColumn.CellTemplate>
 						<DataTemplate>
@@ -136,7 +136,7 @@
 				</DataGridTemplateColumn>
 				<DataGridTemplateColumn Width="28" CanUserResize="False">
 					<DataGridTemplateColumn.Header>
-						<TextBlock Text="AS" ToolTip="Attribute System" />
+						<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE115;" ToolTip="Attribute System" />
 					</DataGridTemplateColumn.Header>
 					<DataGridTemplateColumn.CellTemplate>
 						<DataTemplate>
