@@ -102,6 +102,7 @@
 						<TextBlock Text="{Binding Link}">
 							<TextBlock.ContextMenu>
 								<ContextMenu>
+									<MenuItem Header="Open Link Root" Click="OpenLinkRoot_Click" />
 									<MenuItem Header="Recreate Link" Click="RecreateLink_Click" />
 									<MenuItem Header="Show Link" Click="ShowLink_Click" />
 									<MenuItem Header="Hide Link" Click="HideLink_Click" />
@@ -139,11 +140,7 @@
 						<TextBlock Text="{Binding Target}">
 							<TextBlock.ContextMenu>
 								<ContextMenu>
-									<MenuItem Header="Recreate Link" Click="RecreateLink_Click" />
-									<MenuItem Header="Show Link" Click="ShowLink_Click" />
-									<MenuItem Header="Hide Link" Click="HideLink_Click" />
-									<MenuItem Header="System Link" Click="SystemLink_Click" />
-									<MenuItem Header="Delete Link" Click="DeleteLink_Click" />
+									<MenuItem Header="Open Target Root" Click="OpenTargetRoot_Click" />
 								</ContextMenu>
 							</TextBlock.ContextMenu>
 						</TextBlock>

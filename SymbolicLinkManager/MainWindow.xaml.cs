@@ -464,6 +464,26 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		RefreshPropertiesPanel();
 	}
 
+	private void OpenLinkRoot_Click(object sender, RoutedEventArgs e)
+	{
+		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		if (link == null) return;
+		OpenInExplorer(link.Link);
+	}
+
+	private void OpenTargetRoot_Click(object sender, RoutedEventArgs e)
+	{
+		var link = GetContextMenuLinkPair(sender) ?? LinkListBox.SelectedItem as LinkPair;
+		if (link == null) return;
+		OpenInExplorer(link.Target);
+	}
+
+	private static void OpenInExplorer(string path)
+	{
+		if (string.IsNullOrWhiteSpace(path)) return;
+		Process.Start("explorer.exe", $"/select,\"{path}\"");
+	}
+
 	// ── Toolbar buttons ───────────────────────────────────────────────────────
 
 	private void SaveProfile_Click(object sender, RoutedEventArgs e)
