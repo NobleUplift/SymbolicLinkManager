@@ -1,0 +1,15 @@
+{
+  "Name": "Declutter User Profile Root",
+  "IsReadOnly": true,
+  "DefaultLinkRoots": [
+    "%USERPROFILE%"
+  ],
+  "DefaultTargetRoots": [
+    "%USERPROFILE:C=D%\\Saved Games",
+    "%USERPROFILE%\\Saved Games"
+  ],
+  "Links": [
+    { "RelativeLinkPath": "BrawlhallaReplays", "RelativeTargetPath": "BrawlhallaReplays", "LinkType": 4, "LinkAttribute": 1 },
+    { "RelativeLinkPath": "Zomboid",           "RelativeTargetPath": "Zomboid",           "LinkType": 4, "LinkAttribute": 1 }
+  ]
+}
