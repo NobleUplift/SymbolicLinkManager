@@ -1,57 +1,217 @@
-﻿<Window x:Class="SymbolicLinkManager.LinkForm"
+<Window x:Class="SymbolicLinkManager.LinkForm"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SymbolicLinkManager"
         mc:Ignorable="d"
-        Title="Create Link" Height="400" Width="375">
-	<Grid Width="375">
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="Auto" />
-			<ColumnDefinition Width="*" />
-			<ColumnDefinition Width="*" />
-			<ColumnDefinition Width="Auto" />
-		</Grid.ColumnDefinitions>
+        Title="Create Link"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="#F0F0F0">
 
-		<Label Content="Link" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Margin="5" />
-		<TextBox x:Name="LinkTextBox" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Margin="5" />
-		<Button Content="Browse" Click="BrowseLink_Click" Grid.Row="0" Grid.Column="3" Margin="5,5,5,5" />
+    <Window.Resources>
 
-		<Label Content="Target:" Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Margin="5" />
-		<TextBox x:Name="TargetTextBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="5" />
-		<Button Content="Browse" Click="BrowseTarget_Click" Grid.Row="1" Grid.Column="3" Margin="5,5,5,5" />
+        <!-- Accent (primary) button -->
+        <Style x:Key="AccentButton" TargetType="Button">
+            <Setter Property="Background" Value="#0078D4"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="22,7"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#106EBE"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#005A9E"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#AAAAAA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-		<Label Content="Type" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="5" />
-		<RadioButton x:Name="LinkTypeFileRadioButton" Content="File" Grid.Row="3" Grid.Column="1" Margin="5" IsEnabled="{Binding IsAdmin}" GroupName="LinkType" />
-		<RadioButton x:Name="LinkTypeDirectoryRadioButton" Content="Directory" Grid.Row="4" Grid.Column="1" Margin="5" IsEnabled="{Binding IsAdmin}" GroupName="LinkType" />
-		<RadioButton x:Name="LinkTypeHardLinkRadioButton" Content="Hard" Grid.Row="5" Grid.Column="1" Margin="5" GroupName="LinkType" />
-		<RadioButton x:Name="LinkTypeJunctionRadioButton" Content="Junction" Grid.Row="6" Grid.Column="1" Margin="5" GroupName="LinkType" />
+        <!-- Outline (secondary) button -->
+        <Style x:Key="OutlineButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#333333"/>
+            <Setter Property="BorderBrush" Value="#BBBBBB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="22,7"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E8E8E8"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#D8D8D8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-		<Label Content="Attibute" Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" Margin="5" />
-		<RadioButton x:Name="LinkAttributeNoneRadioButton" Content="None" Grid.Row="3" Grid.Column="2" Margin="5" GroupName="LinkAttribute" />
-		<RadioButton x:Name="LinkAttributeHiddenRadioButton" Content="Hidden" Grid.Row="4" Grid.Column="2" Margin="5" GroupName="LinkAttribute" />
-		<RadioButton x:Name="LinkAttributeSystemRadioButton" Content="System" Grid.Row="5" Grid.Column="2" Margin="5" GroupName="LinkAttribute" />
+        <!-- Browse button (outline, compact) -->
+        <Style x:Key="BrowseButton" TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+            <Setter Property="Padding" Value="12,7"/>
+        </Style>
 
-		<Label Content="Command Line" Grid.Row="8" Grid.Column="0" VerticalAlignment="Center" Margin="5" />
-		<TextBox Name="CommandPromptCommandTextBox" HorizontalAlignment="Stretch" Margin="5,5,5,5" Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="3" TextWrapping="Wrap" Text="" IsReadOnly="True" />
+        <!-- Section header label -->
+        <Style x:Key="SectionHeader" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Foreground" Value="#555555"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
 
-		<StackPanel Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Center">
-			<Button Content="Create" Click="CreateButton_Click" Margin="5" Padding="3" />
-			<Button Content="Cancel" Click="CancelButton_Click" Margin="5" Padding="3" />
-		</StackPanel>
-		
-	</Grid>
+        <!-- Modern text box with focus highlight -->
+        <Style x:Key="ModernTextBox" TargetType="TextBox">
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="BorderBrush" Value="#CCCCCC"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Style.Triggers>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="#0078D4"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Read-only variant of text box -->
+        <Style x:Key="ReadOnlyTextBox" TargetType="TextBox" BasedOn="{StaticResource ModernTextBox}">
+            <Setter Property="Background" Value="#F5F5F5"/>
+            <Setter Property="Foreground" Value="#555555"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+
+        <!-- Radio button spacing -->
+        <Style x:Key="FormRadioButton" TargetType="RadioButton">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Margin" Value="0,5,0,0"/>
+        </Style>
+
+    </Window.Resources>
+
+    <Border Background="White" Padding="24">
+        <StackPanel MinWidth="460">
+
+            <!-- Link path -->
+            <TextBlock Style="{StaticResource SectionHeader}" Text="LINK PATH"/>
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="LinkTextBox" Style="{StaticResource ModernTextBox}" Margin="0,0,8,0"/>
+                <Button Grid.Column="1" Content="Browse" Click="BrowseLink_Click"
+                        Style="{StaticResource BrowseButton}"/>
+            </Grid>
+
+            <!-- Target path -->
+            <TextBlock Style="{StaticResource SectionHeader}" Text="TARGET PATH"/>
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="TargetTextBox" Style="{StaticResource ModernTextBox}" Margin="0,0,8,0"/>
+                <Button Grid.Column="1" Content="Browse" Click="BrowseTarget_Click"
+                        Style="{StaticResource BrowseButton}"/>
+            </Grid>
+
+            <Separator Margin="0,0,0,20" Background="#E0E0E0"/>
+
+            <!-- Type and Attribute side by side -->
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="TYPE"/>
+                    <RadioButton x:Name="LinkTypeFileRadioButton" Content="File"
+                                 IsEnabled="{Binding IsAdmin}" GroupName="LinkType"
+                                 Style="{StaticResource FormRadioButton}"/>
+                    <RadioButton x:Name="LinkTypeDirectoryRadioButton" Content="Directory"
+                                 IsEnabled="{Binding IsAdmin}" GroupName="LinkType"
+                                 Style="{StaticResource FormRadioButton}"/>
+                    <RadioButton x:Name="LinkTypeHardLinkRadioButton" Content="Hard Link"
+                                 GroupName="LinkType"
+                                 Style="{StaticResource FormRadioButton}"/>
+                    <RadioButton x:Name="LinkTypeJunctionRadioButton" Content="Junction"
+                                 GroupName="LinkType"
+                                 Style="{StaticResource FormRadioButton}"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="ATTRIBUTE"/>
+                    <RadioButton x:Name="LinkAttributeNoneRadioButton" Content="None"
+                                 GroupName="LinkAttribute"
+                                 Style="{StaticResource FormRadioButton}"/>
+                    <RadioButton x:Name="LinkAttributeHiddenRadioButton" Content="Hidden"
+                                 GroupName="LinkAttribute"
+                                 Style="{StaticResource FormRadioButton}"/>
+                    <RadioButton x:Name="LinkAttributeSystemRadioButton" Content="System"
+                                 GroupName="LinkAttribute"
+                                 Style="{StaticResource FormRadioButton}"/>
+                </StackPanel>
+            </Grid>
+
+            <Separator Margin="0,0,0,20" Background="#E0E0E0"/>
+
+            <!-- Command preview -->
+            <TextBlock Style="{StaticResource SectionHeader}" Text="COMMAND PREVIEW"/>
+            <TextBox Name="CommandPromptCommandTextBox"
+                     Style="{StaticResource ReadOnlyTextBox}"
+                     MinHeight="52"
+                     Margin="0,0,0,24"/>
+
+            <!-- Action buttons -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Click="CancelButton_Click"
+                        Style="{StaticResource OutlineButton}"
+                        IsCancel="True"
+                        Margin="0,0,8,0"/>
+                <Button Content="Create" Click="CreateButton_Click"
+                        Style="{StaticResource AccentButton}"
+                        IsDefault="True"/>
+            </StackPanel>
+
+        </StackPanel>
+    </Border>
 </Window>

@@ -79,8 +79,14 @@ namespace SymbolicLinkManager
 				LinkTypeDirectoryRadioButton.IsChecked = link.LinkType == (int)LinkTypeEnum.Directory;
 				LinkTypeHardLinkRadioButton.IsChecked = link.LinkType == (int)LinkTypeEnum.Hard;
 				LinkTypeJunctionRadioButton.IsChecked = link.LinkType == (int)LinkTypeEnum.Junction;
+				LinkAttributeNoneRadioButton.IsChecked = link.LinkAttribute == (int)LinkAttributeEnum.None;
 				LinkAttributeHiddenRadioButton.IsChecked = link.LinkAttribute == (int)LinkAttributeEnum.Hidden;
 				LinkAttributeSystemRadioButton.IsChecked = link.LinkAttribute == (int)LinkAttributeEnum.System;
+			}
+			else
+			{
+				LinkTypeJunctionRadioButton.IsChecked = true;
+				LinkAttributeNoneRadioButton.IsChecked = true;
 			}
 		}
 

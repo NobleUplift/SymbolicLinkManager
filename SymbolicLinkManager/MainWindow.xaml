@@ -30,8 +30,9 @@
 			<Button Content="Save Profile" Click="SaveProfile_Click" Margin="5" Height="26" />
 			<Button Content="Load Profile" Click="LoadProfile_Click" Margin="5" Height="26" />
 			<Button x:Name="DeleteProfileButton" Content="Delete Profile" Click="DeleteProfile_Click" Margin="5" Height="26" Visibility="Collapsed" />
-			<Button Content="Create Link" Click="CreateLink_Click" Margin="5" Height="26" />
-			<Button x:Name="AddLinkButton" Content="Add Link to Profile" Click="AddLink_Click" Margin="5" Height="26" Visibility="Collapsed" />
+			<Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="4,4" />
+			<Button x:Name="CreateLinkButton" Content="Create Link" Click="CreateLink_Click" Margin="5" Height="26" Visibility="Collapsed" />
+			<Button x:Name="AddLinkButton" Content="Add Link" Click="AddLink_Click" Margin="5" Height="26" Visibility="Collapsed" />
 			<Button Content="Scan Links" Click="ScanLinks_Click" Margin="5" Height="26" />
 		</StackPanel>
 
@@ -72,7 +73,7 @@
 				<ContextMenu>
 					<MenuItem Header="Open Link Root" Click="OpenLinkRoot_Click" />
 					<MenuItem Header="Open Target Root" Click="OpenTargetRoot_Click" />
-					<MenuItem Header="Recreate Link" Click="RecreateLink_Click" />
+					<MenuItem Tag="RecreateLink" Header="Recreate Link" Click="RecreateLink_Click" />
 					<MenuItem Header="Show Link" Click="ShowLink_Click" />
 					<MenuItem Header="Hide Link" Click="HideLink_Click" />
 					<MenuItem Header="System Link" Click="SystemLink_Click" />

@@ -176,8 +176,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			_activeProfile = profile;
 			_activeSystemTarget = null;
 			RootSelectorRow.Visibility = Visibility.Visible;
-			AddLinkButton.Visibility = Visibility.Visible;
-			AddLinkButton.IsEnabled = !profile.IsReadOnly;
+			CreateLinkButton.Visibility = Visibility.Collapsed;
+			AddLinkButton.Visibility = profile.IsReadOnly ? Visibility.Collapsed : Visibility.Visible;
 			DeleteProfileButton.Visibility = profile.IsReadOnly ? Visibility.Collapsed : Visibility.Visible;
 
 			_suppressRootEvents = true;
@@ -196,6 +196,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			_activeProfile = null;
 			_activeSystemTarget = systemTarget;
 			RootSelectorRow.Visibility = Visibility.Collapsed;
+			CreateLinkButton.Visibility = Visibility.Collapsed;
 			AddLinkButton.Visibility = Visibility.Collapsed;
 			DeleteProfileButton.Visibility = Visibility.Collapsed;
 
@@ -211,6 +212,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			_activeProfile = null;
 			_activeSystemTarget = null;
 			RootSelectorRow.Visibility = Visibility.Collapsed;
+			CreateLinkButton.Visibility = Visibility.Visible;
 			AddLinkButton.Visibility = Visibility.Collapsed;
 			DeleteProfileButton.Visibility = Visibility.Collapsed;
 
@@ -316,8 +318,22 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	private void LinkDataGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
 	{
 		var row = FindAncestor<DataGridRow>((DependencyObject)e.OriginalSource);
-		if (row != null)
-			LinkDataGrid.SelectedItem = row.Item;
+		if (row == null) return;
+
+		LinkDataGrid.SelectedItem = row.Item;
+
+		if (row.Item is LinkPair link)
+		{
+			bool linkExists = link.LinkValidity == (int)LinkValidityEnum.Valid;
+			foreach (var item in LinkDataGrid.ContextMenu.Items.OfType<MenuItem>())
+			{
+				if (item.Tag?.ToString() == "RecreateLink")
+				{
+					item.Header = linkExists ? "Recreate Link" : "Create Link";
+					break;
+				}
+			}
+		}
 	}
 
 	private static T FindAncestor<T>(DependencyObject current) where T : DependencyObject
