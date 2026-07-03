@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SymbolicLinkManager" xmlns:converters="clr-namespace:SymbolicLinkManager.Converters"
 		mc:Ignorable="d"
-        Title="Symbolic Link Manager" Height="600" Width="800" MinWidth="620" MinHeight="300">
+        Title="Symbolic Link Manager" Height="600" Width="900" MinWidth="870" MinHeight="300">
 	<Window.Resources>
 		<converters:BoolToHideConverter x:Key="BoolToHideConverter" />
 		<converters:IntEqualsConverter x:Key="IntEqualsConverter" />
@@ -22,13 +22,14 @@
 		</Grid.ColumnDefinitions>
 
 		<!-- Row 0: Toolbar -->
-		<StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="5">
-			<Label Content="Filters" VerticalAlignment="Center" Margin="5" />
+		<StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Left" Margin="5">
+			<Label Content="Profiles" VerticalAlignment="Center" Margin="5" FontWeight="Bold" />
 			<ComboBox x:Name="FiltersComboBox" Width="180" Margin="5" SelectionChanged="FiltersComboBox_SelectionChanged">
 				<ComboBoxItem Content="&lt; All Links &gt;" IsSelected="True" />
 			</ComboBox>
 			<Button Content="Save Profile" Click="SaveProfile_Click" Margin="5" Height="26" />
 			<Button Content="Load Profile" Click="LoadProfile_Click" Margin="5" Height="26" />
+			<Button x:Name="DeleteProfileButton" Content="Delete Profile" Click="DeleteProfile_Click" Margin="5" Height="26" Visibility="Collapsed" />
 			<Button Content="Create Link" Click="CreateLink_Click" Margin="5" Height="26" />
 			<Button x:Name="AddLinkButton" Content="Add Link to Profile" Click="AddLink_Click" Margin="5" Height="26" Visibility="Collapsed" />
 			<Button Content="Scan Links" Click="ScanLinks_Click" Margin="5" Height="26" />

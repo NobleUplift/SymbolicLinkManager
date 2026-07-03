@@ -178,6 +178,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			RootSelectorRow.Visibility = Visibility.Visible;
 			AddLinkButton.Visibility = Visibility.Visible;
 			AddLinkButton.IsEnabled = !profile.IsReadOnly;
+			DeleteProfileButton.Visibility = profile.IsReadOnly ? Visibility.Collapsed : Visibility.Visible;
 
 			_suppressRootEvents = true;
 			LinkRootComboBox.ItemsSource = profile.DefaultLinkRoots;
@@ -196,6 +197,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			_activeSystemTarget = systemTarget;
 			RootSelectorRow.Visibility = Visibility.Collapsed;
 			AddLinkButton.Visibility = Visibility.Collapsed;
+			DeleteProfileButton.Visibility = Visibility.Collapsed;
 
 			LinkPairs.Clear();
 			foreach (var pair in SystemLinkScanner.Scan(systemTarget))
@@ -210,6 +212,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			_activeSystemTarget = null;
 			RootSelectorRow.Visibility = Visibility.Collapsed;
 			AddLinkButton.Visibility = Visibility.Collapsed;
+			DeleteProfileButton.Visibility = Visibility.Collapsed;
 
 			LinkPairs.Clear();
 			LoadLinksFromJson();
@@ -533,6 +536,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		// This button reloads them in case files were added externally.
 		LoadProfiles();
 		MessageBox.Show("Profiles reloaded.", "Load Profile", MessageBoxButton.OK, MessageBoxImage.Information);
+	}
+
+	private void DeleteProfile_Click(object sender, RoutedEventArgs e)
+	{
+		if (_activeProfile == null || _activeProfile.IsReadOnly) return;
+		if (FiltersComboBox.SelectedItem is not ComboBoxItem { Tag: (Profile _, string filePath) }) return;
+
+		var result = MessageBox.Show(
+			$"Delete profile \"{_activeProfile.Name}\"? This cannot be undone.",
+			"Delete Profile", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+		if (result != MessageBoxResult.Yes) return;
+
+		File.Delete(filePath);
+		LoadProfiles();
+		FiltersComboBox.SelectedIndex = 0;
 	}
 
 	private void CreateLink_Click(object sender, RoutedEventArgs e)
