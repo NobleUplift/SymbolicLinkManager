@@ -59,6 +59,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		LoadLinksFromJson();
 		LinkListBox.ItemsSource = LinkPairs;
 		TargetListBox.ItemsSource = LinkPairs;
+		ScanAllLinks();
 	}
 
 	private void CheckUACStatus()
@@ -328,17 +329,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		}
 	}
 
-	private void ScanLinks_Click(object sender, RoutedEventArgs e)
+	private void ScanAllLinks()
 	{
 		foreach (var link in LinkPairs)
-		{
 			link.Validate();
-		}
 		LinkListBox.Items.Refresh();
 		TargetListBox.Items.Refresh();
 		LinkListBox.SelectedIndex = -1;
 		TargetListBox.SelectedIndex = -1;
 		SaveLinksToJson();
+	}
+
+	private void ScanLinks_Click(object sender, RoutedEventArgs e)
+	{
+		ScanAllLinks();
 		MessageBox.Show("Successfully scanned links.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
 	}
 
