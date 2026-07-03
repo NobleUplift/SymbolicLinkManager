@@ -25,6 +25,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	private bool _suppressRootEvents = false;
 
 	private Profile? _activeProfile = null;
+	private SystemLinkTarget? _activeSystemTarget = null;
 	private string _activeLinkRoot = "";
 	private string _activeTargetRoot = "";
 
@@ -117,22 +118,53 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		while (FiltersComboBox.Items.Count > 1)
 			FiltersComboBox.Items.RemoveAt(1);
 
-		foreach (var dir in new[] { ProfilesDir, UserProfilesDir })
+		// Windows System group — always present (hardcoded targets)
+		FiltersComboBox.Items.Add(CreateGroupHeader("Windows System"));
+		foreach (var target in SystemLinkScanner.DefaultTargets)
+			FiltersComboBox.Items.Add(new ComboBoxItem { Content = target.Name, Tag = target });
+
+		// Built-in group
+		var builtInFiles = Directory.Exists(ProfilesDir)
+			? Directory.GetFiles(ProfilesDir, "*.json").OrderBy(f => f).ToList()
+			: new List<string>();
+		if (builtInFiles.Count > 0)
 		{
-			if (!Directory.Exists(dir)) continue;
-			foreach (var file in Directory.GetFiles(dir, "*.json").OrderBy(f => f))
-			{
-				try
-				{
-					var profile = JsonSerializer.Deserialize<Profile>(File.ReadAllText(file),
-						new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-					if (profile == null) continue;
-					var item = new ComboBoxItem { Content = profile.Name, Tag = (profile, file) };
-					FiltersComboBox.Items.Add(item);
-				}
-				catch { /* skip malformed profiles */ }
-			}
+			FiltersComboBox.Items.Add(CreateGroupHeader("Built-in"));
+			foreach (var file in builtInFiles)
+				TryAddProfileItem(file);
 		}
+
+		// My Profiles group
+		var userFiles = Directory.Exists(UserProfilesDir)
+			? Directory.GetFiles(UserProfilesDir, "*.json").OrderBy(f => f).ToList()
+			: new List<string>();
+		if (userFiles.Count > 0)
+		{
+			FiltersComboBox.Items.Add(CreateGroupHeader("My Profiles"));
+			foreach (var file in userFiles)
+				TryAddProfileItem(file);
+		}
+	}
+
+	private static ComboBoxItem CreateGroupHeader(string text) => new ComboBoxItem
+	{
+		Content = text,
+		IsEnabled = false,
+		FontWeight = FontWeights.Bold,
+		Foreground = System.Windows.Media.Brushes.Gray,
+		Padding = new Thickness(4, 6, 0, 2),
+	};
+
+	private void TryAddProfileItem(string file)
+	{
+		try
+		{
+			var profile = JsonSerializer.Deserialize<Profile>(File.ReadAllText(file),
+				new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+			if (profile == null) return;
+			FiltersComboBox.Items.Add(new ComboBoxItem { Content = profile.Name, Tag = (profile, file) });
+		}
+		catch { /* skip malformed profiles */ }
 	}
 
 	private void FiltersComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -142,6 +174,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		if (FiltersComboBox.SelectedItem is ComboBoxItem { Tag: (Profile profile, string filePath) })
 		{
 			_activeProfile = profile;
+			_activeSystemTarget = null;
 			RootSelectorRow.Visibility = Visibility.Visible;
 			AddLinkButton.Visibility = Visibility.Visible;
 			AddLinkButton.IsEnabled = !profile.IsReadOnly;
@@ -157,10 +190,24 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 			LoadProfileLinks();
 		}
+		else if (FiltersComboBox.SelectedItem is ComboBoxItem { Tag: SystemLinkTarget systemTarget })
+		{
+			_activeProfile = null;
+			_activeSystemTarget = systemTarget;
+			RootSelectorRow.Visibility = Visibility.Collapsed;
+			AddLinkButton.Visibility = Visibility.Collapsed;
+
+			LinkPairs.Clear();
+			foreach (var pair in SystemLinkScanner.Scan(systemTarget))
+				LinkPairs.Add(pair);
+			LinkDataGrid.Items.Refresh();
+			LinkDataGrid.UnselectAll();
+		}
 		else
 		{
 			// "< All Links >" selected
 			_activeProfile = null;
+			_activeSystemTarget = null;
 			RootSelectorRow.Visibility = Visibility.Collapsed;
 			AddLinkButton.Visibility = Visibility.Collapsed;
 

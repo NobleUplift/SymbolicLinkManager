@@ -24,7 +24,7 @@
 		<!-- Row 0: Toolbar -->
 		<StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="5">
 			<Label Content="Filters" VerticalAlignment="Center" Margin="5" />
-			<ComboBox x:Name="FiltersComboBox" Width="150" Margin="5" SelectionChanged="FiltersComboBox_SelectionChanged">
+			<ComboBox x:Name="FiltersComboBox" Width="180" Margin="5" SelectionChanged="FiltersComboBox_SelectionChanged">
 				<ComboBoxItem Content="&lt; All Links &gt;" IsSelected="True" />
 			</ComboBox>
 			<Button Content="Save Profile" Click="SaveProfile_Click" Margin="5" Height="26" />
