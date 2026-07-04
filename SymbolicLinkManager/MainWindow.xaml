@@ -4,179 +4,315 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SymbolicLinkManager" xmlns:converters="clr-namespace:SymbolicLinkManager.Converters"
-		mc:Ignorable="d"
-        Title="Symbolic Link Manager" Height="600" Width="900" MinWidth="870" MinHeight="300">
-	<Window.Resources>
-		<converters:BoolToHideConverter x:Key="BoolToHideConverter" />
-		<converters:IntEqualsConverter x:Key="IntEqualsConverter" />
-	</Window.Resources>
-	<Grid>
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="*" />
-		</Grid.RowDefinitions>
-		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="*" />
-			<ColumnDefinition Width="*" />
-		</Grid.ColumnDefinitions>
+        mc:Ignorable="d"
+        Title="Symbolic Link Manager" Height="600" Width="900" MinWidth="870" MinHeight="300"
+        Background="#F0F0F0" FontFamily="Segoe UI">
 
-		<!-- Row 0: Toolbar -->
-		<StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Left" Margin="5">
-			<Label Content="Profiles" VerticalAlignment="Center" Margin="5" FontWeight="Bold" />
-			<ComboBox x:Name="FiltersComboBox" Width="180" Margin="5" SelectionChanged="FiltersComboBox_SelectionChanged">
-				<ComboBoxItem Content="&lt; All Links &gt;" IsSelected="True" />
-			</ComboBox>
-			<Button Content="Save Profile" Click="SaveProfile_Click" Margin="5" Height="26" />
-			<Button Content="Load Profile" Click="LoadProfile_Click" Margin="5" Height="26" />
-			<Button x:Name="DeleteProfileButton" Content="Delete Profile" Click="DeleteProfile_Click" Margin="5" Height="26" Visibility="Collapsed" />
-			<Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="4,4" />
-			<Button x:Name="CreateLinkButton" Content="Create Link" Click="CreateLink_Click" Margin="5" Height="26" Visibility="Collapsed" />
-			<Button x:Name="AddLinkButton" Content="Add Link" Click="AddLink_Click" Margin="5" Height="26" Visibility="Collapsed" />
-			<Button Content="Scan Links" Click="ScanLinks_Click" Margin="5" Height="26" />
-		</StackPanel>
+    <Window.Resources>
+        <converters:BoolToHideConverter x:Key="BoolToHideConverter" />
+        <converters:IntEqualsConverter x:Key="IntEqualsConverter" />
 
-		<!-- Row 1: Root selectors (shown only when a profile is active) -->
-		<Grid x:Name="RootSelectorRow" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Collapsed">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="*" />
-			</Grid.ColumnDefinitions>
-			<StackPanel Grid.Column="0" Orientation="Horizontal" Margin="5,2">
-				<TextBlock Text="Link Root" FontWeight="Bold" Margin="5" VerticalAlignment="Center" />
-				<ComboBox x:Name="LinkRootComboBox" Width="300" IsEditable="True"
-				          SelectionChanged="LinkRootComboBox_SelectionChanged"
-				          KeyUp="LinkRootComboBox_KeyUp" />
-			</StackPanel>
-			<StackPanel Grid.Column="1" Orientation="Horizontal" Margin="5,2">
-				<TextBlock Text="Target Root" FontWeight="Bold" Margin="5" VerticalAlignment="Center" />
-				<ComboBox x:Name="TargetRootComboBox" Width="300" IsEditable="True"
-				          SelectionChanged="TargetRootComboBox_SelectionChanged"
-				          KeyUp="TargetRootComboBox_KeyUp" />
-			</StackPanel>
-		</Grid>
+        <!-- Accent (primary) button -->
+        <Style x:Key="AccentButton" TargetType="Button">
+            <Setter Property="Background" Value="#0078D4"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="16,5"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#106EBE"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#005A9E"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#AAAAAA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-		<!-- Row 2: Link list with inline type/attribute checkboxes -->
-		<DataGrid x:Name="LinkDataGrid"
-				  Grid.Row="2" Grid.ColumnSpan="2"
-				  ItemsSource="{Binding LinkPairs}"
-				  AutoGenerateColumns="False"
-				  IsReadOnly="True"
-				  SelectionMode="Single"
-				  SelectionUnit="FullRow"
-				  CanUserSortColumns="False"
-				  CanUserResizeRows="False"
-				  CanUserReorderColumns="False"
-				  HeadersVisibility="Column"
-				  PreviewMouseRightButtonDown="LinkDataGrid_PreviewMouseRightButtonDown">
-			<DataGrid.ContextMenu>
-				<ContextMenu>
-					<MenuItem Header="Open Link Root" Click="OpenLinkRoot_Click" />
-					<MenuItem Header="Open Target Root" Click="OpenTargetRoot_Click" />
-					<MenuItem Tag="RecreateLink" Header="Recreate Link" Click="RecreateLink_Click" />
-					<MenuItem Header="Show Link" Click="ShowLink_Click" />
-					<MenuItem Header="Hide Link" Click="HideLink_Click" />
-					<MenuItem Header="System Link" Click="SystemLink_Click" />
-					<MenuItem Header="Delete Link" Click="DeleteLink_Click" />
-				</ContextMenu>
-			</DataGrid.ContextMenu>
-			<DataGrid.Columns>
-				<DataGridTemplateColumn Width="28" CanUserResize="False">
-					<DataGridTemplateColumn.Header>
-						<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" ToolTip="Link File" />
-					</DataGridTemplateColumn.Header>
-					<DataGridTemplateColumn.CellTemplate>
-						<DataTemplate>
-							<CheckBox IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1, Mode=OneWay}"
-									  IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
-						</DataTemplate>
-					</DataGridTemplateColumn.CellTemplate>
-				</DataGridTemplateColumn>
-				<DataGridTemplateColumn Width="28" CanUserResize="False">
-					<DataGridTemplateColumn.Header>
-						<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE188;" ToolTip="Link Directory" />
-					</DataGridTemplateColumn.Header>
-					<DataGridTemplateColumn.CellTemplate>
-						<DataTemplate>
-							<CheckBox IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=2, Mode=OneWay}"
-									  IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
-						</DataTemplate>
-					</DataGridTemplateColumn.CellTemplate>
-				</DataGridTemplateColumn>
-				<DataGridTemplateColumn Width="28" CanUserResize="False">
-					<DataGridTemplateColumn.Header>
-						<TextBlock Text="&#x25C6;" ToolTip="Link Hard" />
-					</DataGridTemplateColumn.Header>
-					<DataGridTemplateColumn.CellTemplate>
-						<DataTemplate>
-							<CheckBox IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=3, Mode=OneWay}"
-									  IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
-						</DataTemplate>
-					</DataGridTemplateColumn.CellTemplate>
-				</DataGridTemplateColumn>
-				<DataGridTemplateColumn Width="28" CanUserResize="False">
-					<DataGridTemplateColumn.Header>
-						<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE71B;" ToolTip="Link Junction" />
-					</DataGridTemplateColumn.Header>
-					<DataGridTemplateColumn.CellTemplate>
-						<DataTemplate>
-							<CheckBox IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=4, Mode=OneWay}"
-									  IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
-						</DataTemplate>
-					</DataGridTemplateColumn.CellTemplate>
-				</DataGridTemplateColumn>
-				<DataGridTemplateColumn Width="28" CanUserResize="False">
-					<DataGridTemplateColumn.Header>
-						<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE052;" ToolTip="Attribute Hidden" />
-					</DataGridTemplateColumn.Header>
-					<DataGridTemplateColumn.CellTemplate>
-						<DataTemplate>
-							<CheckBox IsChecked="{Binding LinkAttribute, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1, Mode=OneWay}"
-									  IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
-						</DataTemplate>
-					</DataGridTemplateColumn.CellTemplate>
-				</DataGridTemplateColumn>
-				<DataGridTemplateColumn Width="28" CanUserResize="False">
-					<DataGridTemplateColumn.Header>
-						<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE115;" ToolTip="Attribute System" />
-					</DataGridTemplateColumn.Header>
-					<DataGridTemplateColumn.CellTemplate>
-						<DataTemplate>
-							<CheckBox IsChecked="{Binding LinkAttribute, Converter={StaticResource IntEqualsConverter}, ConverterParameter=2, Mode=OneWay}"
-									  IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
-						</DataTemplate>
-					</DataGridTemplateColumn.CellTemplate>
-				</DataGridTemplateColumn>
-				<DataGridTextColumn Header="Link" Binding="{Binding Link}" Width="*">
-					<DataGridTextColumn.CellStyle>
-						<Style TargetType="DataGridCell">
-							<Style.Triggers>
-								<DataTrigger Binding="{Binding LinkValidity}" Value="1">
-									<Setter Property="Background" Value="LightGreen" />
-								</DataTrigger>
-								<DataTrigger Binding="{Binding LinkValidity}" Value="2">
-									<Setter Property="Background" Value="LightCoral" />
-								</DataTrigger>
-							</Style.Triggers>
-						</Style>
-					</DataGridTextColumn.CellStyle>
-				</DataGridTextColumn>
-				<DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="*">
-					<DataGridTextColumn.CellStyle>
-						<Style TargetType="DataGridCell">
-							<Style.Triggers>
-								<DataTrigger Binding="{Binding TargetValidity}" Value="1">
-									<Setter Property="Background" Value="LightGreen" />
-								</DataTrigger>
-								<DataTrigger Binding="{Binding TargetValidity}" Value="2">
-									<Setter Property="Background" Value="LightCoral" />
-								</DataTrigger>
-							</Style.Triggers>
-						</Style>
-					</DataGridTextColumn.CellStyle>
-				</DataGridTextColumn>
-			</DataGrid.Columns>
-		</DataGrid>
+        <!-- Outline (secondary) button -->
+        <Style x:Key="OutlineButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#333333"/>
+            <Setter Property="BorderBrush" Value="#BBBBBB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="16,5"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E8E8E8"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#D8D8D8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-	</Grid>
+        <!-- Base DataGrid cell (removes focus rectangle; columns inherit via BasedOn) -->
+        <Style x:Key="GridCell" TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Toolbar -->
+        <Border Grid.Row="0" Grid.ColumnSpan="2" Background="White"
+                BorderBrush="#E0E0E0" BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal" Margin="12,8" VerticalAlignment="Center">
+                <TextBlock Text="PROFILES" FontSize="11" FontWeight="SemiBold"
+                           Foreground="#555555" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox x:Name="FiltersComboBox" Width="200" Margin="0,0,8,0"
+                          Padding="8,5" FontSize="13" VerticalContentAlignment="Center"
+                          SelectionChanged="FiltersComboBox_SelectionChanged">
+                    <ComboBoxItem Content="&lt; All Links &gt;" IsSelected="True" />
+                </ComboBox>
+                <Button Content="Save Profile" Click="SaveProfile_Click" Margin="0,0,6,0"
+                        Style="{StaticResource OutlineButton}"/>
+                <Button Content="Load Profile" Click="LoadProfile_Click" Margin="0,0,6,0"
+                        Style="{StaticResource OutlineButton}"/>
+                <Button x:Name="DeleteProfileButton" Content="Delete Profile" Click="DeleteProfile_Click"
+                        Margin="0,0,6,0" Style="{StaticResource OutlineButton}" Visibility="Collapsed"/>
+                <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="4,4"/>
+                <Button x:Name="CreateLinkButton" Content="Create Link" Click="CreateLink_Click"
+                        Margin="0,0,6,0" Style="{StaticResource AccentButton}" Visibility="Collapsed"/>
+                <Button x:Name="AddLinkButton" Content="Add Link" Click="AddLink_Click"
+                        Margin="0,0,6,0" Style="{StaticResource AccentButton}" Visibility="Collapsed"/>
+                <Button Content="Scan Links" Click="ScanLinks_Click"
+                        Style="{StaticResource OutlineButton}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Row 1: Root selectors (shown only when a profile is active) -->
+        <Border x:Name="RootSelectorRow" Grid.Row="1" Grid.ColumnSpan="2"
+                Background="White" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1"
+                Padding="12,8" Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="LINK ROOT" FontSize="11" FontWeight="SemiBold"
+                               Foreground="#555555" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ComboBox x:Name="LinkRootComboBox" Width="300" IsEditable="True"
+                              Padding="8,5" FontSize="13" VerticalContentAlignment="Center"
+                              SelectionChanged="LinkRootComboBox_SelectionChanged"
+                              KeyUp="LinkRootComboBox_KeyUp" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="TARGET ROOT" FontSize="11" FontWeight="SemiBold"
+                               Foreground="#555555" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ComboBox x:Name="TargetRootComboBox" Width="300" IsEditable="True"
+                              Padding="8,5" FontSize="13" VerticalContentAlignment="Center"
+                              SelectionChanged="TargetRootComboBox_SelectionChanged"
+                              KeyUp="TargetRootComboBox_KeyUp" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Row 2: Link list -->
+        <DataGrid x:Name="LinkDataGrid"
+                  Grid.Row="2" Grid.ColumnSpan="2"
+                  ItemsSource="{Binding LinkPairs}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  SelectionMode="Single"
+                  SelectionUnit="FullRow"
+                  CanUserSortColumns="False"
+                  CanUserResizeRows="False"
+                  CanUserReorderColumns="False"
+                  HeadersVisibility="Column"
+                  Background="White"
+                  RowBackground="White"
+                  AlternatingRowBackground="#F8F9FA"
+                  BorderThickness="0"
+                  GridLinesVisibility="Horizontal"
+                  HorizontalGridLinesBrush="#EEEEEE"
+                  CellStyle="{StaticResource GridCell}"
+                  PreviewMouseRightButtonDown="LinkDataGrid_PreviewMouseRightButtonDown">
+
+            <DataGrid.Resources>
+                <!-- Selection colors (scoped to this DataGrid) -->
+                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"         Color="#CCE4F7"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}"     Color="#003366"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}"     Color="#E4EFF7"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#555555"/>
+            </DataGrid.Resources>
+
+            <DataGrid.ColumnHeaderStyle>
+                <Style TargetType="DataGridColumnHeader">
+                    <Setter Property="Background" Value="White"/>
+                    <Setter Property="Foreground" Value="#555555"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="FontSize" Value="11"/>
+                    <Setter Property="FontFamily" Value="Segoe UI"/>
+                    <Setter Property="Padding" Value="6,8"/>
+                    <Setter Property="BorderBrush" Value="#E0E0E0"/>
+                    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                    <Setter Property="SeparatorBrush" Value="#E0E0E0"/>
+                    <Setter Property="SeparatorVisibility" Value="Visible"/>
+                </Style>
+            </DataGrid.ColumnHeaderStyle>
+
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Setter Property="Height" Value="28"/>
+                </Style>
+            </DataGrid.RowStyle>
+
+            <DataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Open Link Root" Click="OpenLinkRoot_Click" />
+                    <MenuItem Header="Open Target Root" Click="OpenTargetRoot_Click" />
+                    <MenuItem Tag="RecreateLink" Header="Recreate Link" Click="RecreateLink_Click" />
+                    <MenuItem Header="Show Link" Click="ShowLink_Click" />
+                    <MenuItem Header="Hide Link" Click="HideLink_Click" />
+                    <MenuItem Header="System Link" Click="SystemLink_Click" />
+                    <MenuItem Header="Delete Link" Click="DeleteLink_Click" />
+                </ContextMenu>
+            </DataGrid.ContextMenu>
+
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Width="28" CanUserResize="False">
+                    <DataGridTemplateColumn.Header>
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" ToolTip="Link File" />
+                    </DataGridTemplateColumn.Header>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1, Mode=OneWay}"
+                                      IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Width="28" CanUserResize="False">
+                    <DataGridTemplateColumn.Header>
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE188;" ToolTip="Link Directory" />
+                    </DataGridTemplateColumn.Header>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=2, Mode=OneWay}"
+                                      IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Width="28" CanUserResize="False">
+                    <DataGridTemplateColumn.Header>
+                        <TextBlock Text="&#x25C6;" ToolTip="Link Hard" />
+                    </DataGridTemplateColumn.Header>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=3, Mode=OneWay}"
+                                      IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Width="28" CanUserResize="False">
+                    <DataGridTemplateColumn.Header>
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE71B;" ToolTip="Link Junction" />
+                    </DataGridTemplateColumn.Header>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding LinkType, Converter={StaticResource IntEqualsConverter}, ConverterParameter=4, Mode=OneWay}"
+                                      IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Width="28" CanUserResize="False">
+                    <DataGridTemplateColumn.Header>
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE052;" ToolTip="Attribute Hidden" />
+                    </DataGridTemplateColumn.Header>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding LinkAttribute, Converter={StaticResource IntEqualsConverter}, ConverterParameter=1, Mode=OneWay}"
+                                      IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Width="28" CanUserResize="False">
+                    <DataGridTemplateColumn.Header>
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE115;" ToolTip="Attribute System" />
+                    </DataGridTemplateColumn.Header>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding LinkAttribute, Converter={StaticResource IntEqualsConverter}, ConverterParameter=2, Mode=OneWay}"
+                                      IsEnabled="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <DataGridTextColumn Header="Link" Binding="{Binding Link}" Width="*">
+                    <DataGridTextColumn.CellStyle>
+                        <Style TargetType="DataGridCell" BasedOn="{StaticResource GridCell}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding LinkValidity}" Value="1">
+                                    <Setter Property="Background" Value="#DFF6DD" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding LinkValidity}" Value="2">
+                                    <Setter Property="Background" Value="#FDE7E9" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.CellStyle>
+                </DataGridTextColumn>
+
+                <DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="*">
+                    <DataGridTextColumn.CellStyle>
+                        <Style TargetType="DataGridCell" BasedOn="{StaticResource GridCell}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TargetValidity}" Value="1">
+                                    <Setter Property="Background" Value="#DFF6DD" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding TargetValidity}" Value="2">
+                                    <Setter Property="Background" Value="#FDE7E9" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.CellStyle>
+                </DataGridTextColumn>
+            </DataGrid.Columns>
+
+        </DataGrid>
+
+    </Grid>
 </Window>
