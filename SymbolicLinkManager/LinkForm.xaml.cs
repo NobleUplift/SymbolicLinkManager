@@ -249,17 +249,54 @@ namespace SymbolicLinkManager
 			{
 				try
 				{
-					/*
-					 * TODO: MOVE THE .MOVE INVOCATION INTO COMMAND PROMPT!
-					 */
 					if (Directory.Exists(Link.Link) && !linkIsLink)
 					{
-						Directory.Move(Link.Link, Link.Target);
+						string? targetParent = Path.GetDirectoryName(Link.Target);
+						if (!string.IsNullOrEmpty(targetParent))
+							Directory.CreateDirectory(targetParent);
+
+						string robocopyCmd = $"robocopy \"{Link.Link}\" \"{Link.Target}\" /E /MOVE /COPY:DATSO /NP /NFL /NDL /NJS /NJH";
+						var psiRobo = new ProcessStartInfo { FileName = "cmd.exe", Arguments = $"/c {robocopyCmd}", UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+						int roboExit;
+						using (var pRobo = Process.Start(psiRobo))
+						{
+							pRobo.StandardOutput.ReadToEnd();
+							pRobo.StandardError.ReadToEnd();
+							pRobo.WaitForExit();
+							roboExit = pRobo.ExitCode;
+						}
+						if (roboExit >= 8)
+							throw new Exception($"robocopy failed (exit {roboExit})");
+
+						// robocopy /MOVE may leave the empty source root — remove it
+						if (Directory.Exists(Link.Link))
+						{
+							var psiRd = new ProcessStartInfo { FileName = "cmd.exe", Arguments = $"/c rd /Q \"{Link.Link}\"", UseShellExecute = false, CreateNoWindow = true };
+							using var pRd = Process.Start(psiRd);
+							pRd?.WaitForExit();
+						}
+
 						MessageBox.Show(Link.Link + " moved to " + Link.Target + ".", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
 					}
 					else if (File.Exists(Link.Link) && !linkIsLink)
 					{
-						File.Move(Link.Link, Link.Target);
+						string? targetParent = Path.GetDirectoryName(Link.Target);
+						if (!string.IsNullOrEmpty(targetParent))
+							Directory.CreateDirectory(targetParent);
+
+						string moveCmd = $"move /Y \"{Link.Link}\" \"{Link.Target}\"";
+						var psiMv = new ProcessStartInfo { FileName = "cmd.exe", Arguments = $"/c {moveCmd}", UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+						int mvExit;
+						using (var pMv = Process.Start(psiMv))
+						{
+							pMv.StandardOutput.ReadToEnd();
+							pMv.StandardError.ReadToEnd();
+							pMv.WaitForExit();
+							mvExit = pMv.ExitCode;
+						}
+						if (mvExit != 0)
+							throw new Exception($"move failed (exit {mvExit})");
+
 						MessageBox.Show(Link.Link + " moved to " + Link.Target + ".", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
 					}
 					else

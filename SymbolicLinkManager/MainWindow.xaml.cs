@@ -384,16 +384,30 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		if (row.Item is not LinkPair link) return;
 
 		bool linkExists = link.LinkValidity == (int)LinkValidityEnum.Valid;
-		bool linkOnFilesystem = linkExists
-			|| link.LinkValidity == (int)LinkValidityEnum.Broken
-			|| link.LinkValidity == (int)LinkValidityEnum.Mismatch;
 		bool isHidden = link.LinkAttribute != (int)LinkAttributeEnum.None;
 
 		var menu = new ContextMenu();
 
-		var createItem = new MenuItem { Header = linkOnFilesystem ? "Recreate Link" : "Create Link" };
-		createItem.Click += RecreateLink_Click;
-		menu.Items.Add(createItem);
+		if (link.LinkValidity == (int)LinkValidityEnum.Missing)
+		{
+			var createItem = new MenuItem { Header = "Create Link" };
+			createItem.Click += RecreateLink_Click;
+			menu.Items.Add(createItem);
+		}
+		else if (link.LinkValidity == (int)LinkValidityEnum.Broken ||
+		         link.LinkValidity == (int)LinkValidityEnum.Mismatch)
+		{
+			var recreateItem = new MenuItem { Header = "Recreate Link" };
+			recreateItem.Click += RecreateLink_Click;
+			menu.Items.Add(recreateItem);
+		}
+		else if (link.LinkValidity == (int)LinkValidityEnum.WrongType &&
+		         link.TargetValidity == (int)LinkValidityEnum.Missing)
+		{
+			var moveCreateItem = new MenuItem { Header = "Move and Create Link" };
+			moveCreateItem.Click += MoveAndCreateLink_Click;
+			menu.Items.Add(moveCreateItem);
+		}
 
 		bool canEdit = _activeSystemTarget == null && _activeProfile != null && !_activeProfile.IsReadOnly;
 		if (canEdit)
@@ -574,6 +588,147 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			$"Command:\n{fullCmd}\n\n{result}\n{combined}".Trim(),
 			title, MessageBoxButton.OK,
 			p.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Error);
+	}
+
+	private void MoveAndCreateLink_Click(object sender, RoutedEventArgs e)
+	{
+		const string title = "Move and Create Link";
+		var link = LinkDataGrid.SelectedItem as LinkPair;
+		if (link == null) return;
+
+		link.Validate();
+		if (link.LinkValidity != (int)LinkValidityEnum.WrongType)
+		{
+			MessageBox.Show("Link is no longer WrongType — scan first to refresh status.", title, MessageBoxButton.OK, MessageBoxImage.Warning);
+			return;
+		}
+		if (link.TargetValidity != (int)LinkValidityEnum.Missing)
+		{
+			MessageBox.Show("Target is no longer Missing — scan first to refresh status.", title, MessageBoxButton.OK, MessageBoxImage.Warning);
+			return;
+		}
+
+		bool isDirectory = Directory.Exists(link.Link);
+		bool isFile = !isDirectory && File.Exists(link.Link);
+		if (!isFile && !isDirectory)
+		{
+			MessageBox.Show($"Cannot determine if link path is a file or directory:\n{link.Link}", title, MessageBoxButton.OK, MessageBoxImage.Warning);
+			return;
+		}
+
+		string mklinkCmd = link.LinkType switch
+		{
+			(int)LinkTypeEnum.File      => $"mklink \"{link.Link}\" \"{link.Target}\"",
+			(int)LinkTypeEnum.Directory => $"mklink /D \"{link.Link}\" \"{link.Target}\"",
+			(int)LinkTypeEnum.Hard      => $"mklink /H \"{link.Link}\" \"{link.Target}\"",
+			(int)LinkTypeEnum.Junction  => $"mklink /J \"{link.Link}\" \"{link.Target}\"",
+			_ => null
+		};
+
+		if (mklinkCmd == null)
+		{
+			MessageBox.Show($"Link type is not set for\n{link.Link}", title, MessageBoxButton.OK, MessageBoxImage.Warning);
+			return;
+		}
+
+		if (MessageBox.Show(
+			$"Move:\n  {link.Link}\n\nTo:\n  {link.Target}\n\nThen create a link at the original location. Proceed?",
+			title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+		string? targetParent = Path.GetDirectoryName(link.Target);
+		if (!string.IsNullOrEmpty(targetParent))
+			Directory.CreateDirectory(targetParent);
+
+		// Move: robocopy for directories (handles cross-drive), move /Y for files
+		string moveCmd = isDirectory
+			? $"robocopy \"{link.Link}\" \"{link.Target}\" /E /MOVE /COPY:DATSO /NP /NFL /NDL /NJS /NJH"
+			: $"move /Y \"{link.Link}\" \"{link.Target}\"";
+
+		string moveOutput, moveError;
+		int moveExitCode;
+		var psiMove = new ProcessStartInfo
+		{
+			FileName = "cmd.exe",
+			Arguments = $"/c {moveCmd}",
+			UseShellExecute = false,
+			CreateNoWindow = true,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true
+		};
+		using (var pMove = Process.Start(psiMove))
+		{
+			moveOutput = pMove.StandardOutput.ReadToEnd();
+			moveError = pMove.StandardError.ReadToEnd();
+			pMove.WaitForExit();
+			moveExitCode = pMove.ExitCode;
+		}
+
+		// robocopy exit codes 0–7 are success; file move requires exit 0
+		bool moveSuccess = isDirectory ? moveExitCode < 8 : moveExitCode == 0;
+		if (!moveSuccess)
+		{
+			link.Validate();
+			LinkDataGrid.Items.Refresh();
+			string moveCombined = string.Join("\n", new[] { moveOutput, moveError }.Where(s => !string.IsNullOrWhiteSpace(s)));
+			MessageBox.Show(
+				$"Move failed (exit code {moveExitCode}).\n\nCommand:\n{moveCmd}\n\n{moveCombined}".Trim(),
+				title, MessageBoxButton.OK, MessageBoxImage.Error);
+			return;
+		}
+
+		// robocopy /MOVE removes files/subdirs but may leave the empty source root — clean it up
+		if (isDirectory && Directory.Exists(link.Link))
+		{
+			var psiRd = new ProcessStartInfo
+			{
+				FileName = "cmd.exe",
+				Arguments = $"/c rd /Q \"{link.Link}\"",
+				UseShellExecute = false,
+				CreateNoWindow = true
+			};
+			using var pRd = Process.Start(psiRd);
+			pRd?.WaitForExit();
+		}
+
+		// Create the link
+		string linkOutput, linkError;
+		int linkExitCode;
+		var psiLink = new ProcessStartInfo
+		{
+			FileName = "cmd.exe",
+			Arguments = $"/c {mklinkCmd}",
+			UseShellExecute = false,
+			CreateNoWindow = true,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true
+		};
+		using (var pLink = Process.Start(psiLink))
+		{
+			linkOutput = pLink.StandardOutput.ReadToEnd();
+			linkError = pLink.StandardError.ReadToEnd();
+			pLink.WaitForExit();
+			linkExitCode = pLink.ExitCode;
+		}
+
+		link.Validate();
+		if (_activeProfile == null && _activeSystemTarget == null)
+			SaveLinksToJson();
+		else
+			AppendLinkToJson(link);
+		LinkDataGrid.Items.Refresh();
+
+		string allOutput = string.Join("\n", new[]
+		{
+			$"Move:  {moveCmd}",
+			!string.IsNullOrWhiteSpace(moveOutput) ? moveOutput.Trim() : null,
+			$"Link:  {mklinkCmd}",
+			!string.IsNullOrWhiteSpace(linkOutput) ? linkOutput.Trim() : null,
+			!string.IsNullOrWhiteSpace(linkError)  ? linkError.Trim()  : null
+		}.Where(s => s != null));
+
+		string result = linkExitCode == 0 ? "Success" : $"Failed (exit code {linkExitCode})";
+		MessageBox.Show($"{result}\n\n{allOutput}".Trim(), title, MessageBoxButton.OK,
+			linkExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Error);
 	}
 
 	private void ShowLink_Click(object sender, RoutedEventArgs e)
