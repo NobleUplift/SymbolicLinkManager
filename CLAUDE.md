@@ -30,12 +30,42 @@ There are no automated tests.
 
 WPF desktop app targeting `.NET 8.0-windows`. No MVVM framework — the code-behind files handle UI logic directly with `ObservableCollection<LinkPair>` for binding.
 
-**Data flow**: `Links.json` (copied to output dir at build) → deserialized into `List<LinkPair>` → bound to two synchronized `ListBox` controls in `MainWindow`.
+**Data flow**: `SymbolicLinkManager/Links.json` → deserialized into `List<LinkPair>` → bound to the link datagrid in `MainWindow`.
+
+### Runtime data layout
+
+All user data lives in a `SymbolicLinkManager/` subdirectory next to the exe:
+
+```
+SymbolicLinkManager.exe
+SymbolicLinkManager/
+  Links.json                  ← user's link list; created on first save
+  SystemProfiles/             ← shown as "Windows System" group in the ComboBox
+    OneDriveRedirects.json    ← Profile format (link entries)
+    ShellFolderJunctions.json ← SystemLinkTarget format (scan-only)
+  DefaultProfiles/            ← shown as "Built-in" group in the ComboBox
+    CrossDriveRelocation.json
+    DeclutterDocuments.json
+    DeclutterUserProfile.json
+  UserProfiles/               ← shown as "My Profiles" group; created at runtime
+    <user-saved copies>
+```
+
+`SystemProfiles/` and `DefaultProfiles/` use `CopyToOutputDirectory Always` — every build overwrites them. `UserProfiles/` and `Links.json` have no copy rule and are never touched by the build.
+
+`SystemProfiles/` can contain two JSON formats (detected at load time by the presence of `PathsToCheck`):
+- **`SystemLinkTarget`** (`Name`, `PathsToCheck`) — scans those paths for existing reparse points.
+- **`Profile`** (`Name`, `IsReadOnly`, `DefaultLinkRoots`, `DefaultTargetRoots`, `Links`) — behaves identically to a built-in profile; useful for system-level link templates (e.g. OneDrive Redirects).
 
 ### Key files
 
 - `Json/LinkPair.cs` — core model; implements `INotifyPropertyChanged`; contains the `LinkTypeEnum` (File/Directory/Hard/Junction), `LinkAttributeEnum` (None/Hidden/System), and `LinkValidityEnum` enums; has a `Validate()` method that checks filesystem existence.
 - `Json/LinkData.cs` — thin wrapper (`{ Links: LinkPair[] }`) used only for JSON serialization.
+- `Json/Profile.cs` — profile model with `Name`, `IsReadOnly`, `DefaultLinkRoots`, `DefaultTargetRoots`, `Links`.
+- `Json/ProfileLinkEntry.cs` — a single relative link entry within a profile.
+- `Json/SystemLinkTarget.cs` — scan-only target with `Name` and `PathsToCheck`.
+- `Services/SystemLinkScanner.cs` — `Scan(SystemLinkTarget)` walks `PathsToCheck` and returns existing reparse points as `LinkPair` objects.
+- `Services/VariableExpander.cs` — expands `%VAR%` and `%VAR:old=new%` substitutions (e.g. `%USERPROFILE:C=D%`).
 - `MainWindow.xaml.cs` — loads data, manages the link list, delegates to `LinkForm` for create/edit. Context menu drives Recreate/Show/Hide/System/Delete operations by shelling out to `cmd.exe`.
 - `LinkForm.xaml.cs` — handles four creation scenarios based on whether the link path and target path already exist. Generates `mklink` command previews. Shells out to `cmd.exe` for actual link creation and `ATTRIB` for attribute flags.
 - `Converters/IntEqualsConverter.cs` — used by radio buttons to bind `LinkType` int to checked state.
@@ -55,5 +85,4 @@ Never add `/S` to `rd` and never use `del /F /S` or equivalent recursive deletes
 
 ## Known issues / unfinished work
 
-- `SaveProfile_Click` and `LoadProfile_Click` in `MainWindow.xaml.cs` are stub handlers — profile functionality is not implemented.
 - `LinkForm.xaml.cs` Scenario 2A has a TODO to move `Directory.Move` into a `cmd.exe` call for consistency with the rest of file operations.

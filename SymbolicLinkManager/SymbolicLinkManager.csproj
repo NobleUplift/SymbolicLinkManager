@@ -10,10 +10,10 @@
     <NuGetAuditMode>all</NuGetAuditMode>
   </PropertyGroup>
 	<ItemGroup>
-		<None Include="Links.json">
+		<None Include="SymbolicLinkManager\SystemProfiles\*.json">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</None>
-		<None Include="Profiles\*.json">
+		<None Include="SymbolicLinkManager\DefaultProfiles\*.json">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>

@@ -15,12 +15,16 @@ namespace SymbolicLinkManager;
 
 public partial class MainWindow : Window, INotifyPropertyChanged
 {
+	private static readonly string DataDir =
+		Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SymbolicLinkManager");
 	private static readonly string LinksJsonPath =
-		Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Links.json");
-	private static readonly string ProfilesDir =
-		Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Profiles");
+		Path.Combine(DataDir, "Links.json");
+	private static readonly string SystemProfilesDir =
+		Path.Combine(DataDir, "SystemProfiles");
+	private static readonly string DefaultProfilesDir =
+		Path.Combine(DataDir, "DefaultProfiles");
 	private static readonly string UserProfilesDir =
-		Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "UserProfiles");
+		Path.Combine(DataDir, "UserProfiles");
 
 	private bool _suppressRootEvents = false;
 
@@ -90,16 +94,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 				MessageBox.Show($"Failed to load links from JSON: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
 			}
 		}
-		else
-		{
-			MessageBox.Show("The file 'Links.json' does not exist.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
-		}
 	}
 
 	private void SaveLinksToJson()
 	{
 		try
 		{
+			Directory.CreateDirectory(DataDir);
 			var data = new LinkData { Links = LinkPairs.ToList() };
 			var json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
 			File.WriteAllText(LinksJsonPath, json);
@@ -118,14 +119,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		while (FiltersComboBox.Items.Count > 1)
 			FiltersComboBox.Items.RemoveAt(1);
 
-		// Windows System group — always present (hardcoded targets)
-		FiltersComboBox.Items.Add(CreateGroupHeader("Windows System"));
-		foreach (var target in SystemLinkScanner.DefaultTargets)
-			FiltersComboBox.Items.Add(new ComboBoxItem { Content = target.Name, Tag = target });
+		// Windows System group — loaded from SystemProfiles/
+		var systemFiles = Directory.Exists(SystemProfilesDir)
+			? Directory.GetFiles(SystemProfilesDir, "*.json").OrderBy(f => f).ToList()
+			: new List<string>();
+		if (systemFiles.Count > 0)
+		{
+			FiltersComboBox.Items.Add(CreateGroupHeader("Windows System"));
+			foreach (var file in systemFiles)
+				TryAddSystemProfileItem(file);
+		}
 
 		// Built-in group
-		var builtInFiles = Directory.Exists(ProfilesDir)
-			? Directory.GetFiles(ProfilesDir, "*.json").OrderBy(f => f).ToList()
+		var builtInFiles = Directory.Exists(DefaultProfilesDir)
+			? Directory.GetFiles(DefaultProfilesDir, "*.json").OrderBy(f => f).ToList()
 			: new List<string>();
 		if (builtInFiles.Count > 0)
 		{
@@ -133,6 +140,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			foreach (var file in builtInFiles)
 				TryAddProfileItem(file);
 		}
+
 
 		// My Profiles group
 		var userFiles = Directory.Exists(UserProfilesDir)
@@ -165,6 +173,29 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			FiltersComboBox.Items.Add(new ComboBoxItem { Content = profile.Name, Tag = (profile, file) });
 		}
 		catch { /* skip malformed profiles */ }
+	}
+
+	private void TryAddSystemProfileItem(string file)
+	{
+		try
+		{
+			var json = File.ReadAllText(file);
+			var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+			using var doc = JsonDocument.Parse(json);
+			if (doc.RootElement.TryGetProperty("PathsToCheck", out _))
+			{
+				var target = JsonSerializer.Deserialize<SystemLinkTarget>(json, options);
+				if (target == null) return;
+				FiltersComboBox.Items.Add(new ComboBoxItem { Content = target.Name, Tag = target });
+			}
+			else
+			{
+				var profile = JsonSerializer.Deserialize<Profile>(json, options);
+				if (profile == null) return;
+				FiltersComboBox.Items.Add(new ComboBoxItem { Content = profile.Name, Tag = (profile, file) });
+			}
+		}
+		catch { /* skip malformed system profiles */ }
 	}
 
 	private void FiltersComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

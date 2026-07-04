@@ -1,0 +1,18 @@
+{
+  "Name": "Shell Folder Junctions",
+  "PathsToCheck": [
+    "%USERPROFILE%\\Application Data",
+    "%USERPROFILE%\\Local Settings",
+    "%USERPROFILE%\\My Documents",
+    "%USERPROFILE%\\My Music",
+    "%USERPROFILE%\\My Pictures",
+    "%USERPROFILE%\\My Videos",
+    "%USERPROFILE%\\NetHood",
+    "%USERPROFILE%\\PrintHood",
+    "%USERPROFILE%\\Recent",
+    "%USERPROFILE%\\SendTo",
+    "%USERPROFILE%\\Start Menu",
+    "%USERPROFILE%\\Templates",
+    "%USERPROFILE%\\Cookies"
+  ]
+}

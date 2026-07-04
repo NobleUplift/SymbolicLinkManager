@@ -1,0 +1,13 @@
+{
+  "Name": "OneDrive Redirects",
+  "IsReadOnly": true,
+  "DefaultLinkRoots": [ "%USERPROFILE%" ],
+  "DefaultTargetRoots": [ "%ONEDRIVE%" ],
+  "Links": [
+    { "RelativeLinkPath": "Desktop",   "RelativeTargetPath": "Desktop",   "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Documents", "RelativeTargetPath": "Documents", "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Pictures",  "RelativeTargetPath": "Pictures",  "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Music",     "RelativeTargetPath": "Music",     "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Videos",    "RelativeTargetPath": "Videos",    "LinkType": 4, "LinkAttribute": 0 }
+  ]
+}

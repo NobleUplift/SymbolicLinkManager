@@ -5,43 +5,6 @@ namespace SymbolicLinkManager.Services;
 
 public static class SystemLinkScanner
 {
-    public static readonly IReadOnlyList<SystemLinkTarget> DefaultTargets = new[]
-    {
-        new SystemLinkTarget
-        {
-            Name = "OneDrive Redirects",
-            PathsToCheck = new List<string>
-            {
-                @"%USERPROFILE%\Desktop",
-                @"%USERPROFILE%\Documents",
-                @"%USERPROFILE%\Pictures",
-                @"%USERPROFILE%\Music",
-                @"%USERPROFILE%\Videos",
-                @"%USERPROFILE%\Favorites",
-            }
-        },
-        new SystemLinkTarget
-        {
-            Name = "Shell Folder Junctions",
-            PathsToCheck = new List<string>
-            {
-                @"%USERPROFILE%\Application Data",
-                @"%USERPROFILE%\Local Settings",
-                @"%USERPROFILE%\My Documents",
-                @"%USERPROFILE%\My Music",
-                @"%USERPROFILE%\My Pictures",
-                @"%USERPROFILE%\My Videos",
-                @"%USERPROFILE%\NetHood",
-                @"%USERPROFILE%\PrintHood",
-                @"%USERPROFILE%\Recent",
-                @"%USERPROFILE%\SendTo",
-                @"%USERPROFILE%\Start Menu",
-                @"%USERPROFILE%\Templates",
-                @"%USERPROFILE%\Cookies",
-            }
-        }
-    };
-
     public static List<LinkPair> Scan(SystemLinkTarget target)
     {
         var results = new List<LinkPair>();
