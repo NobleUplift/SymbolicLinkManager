@@ -112,7 +112,7 @@
                         Style="{StaticResource OutlineButton}"/>
                 <Button x:Name="DeleteProfileButton" Content="Delete Profile" Click="DeleteProfile_Click"
                         Margin="0,0,6,0" Style="{StaticResource OutlineButton}" Visibility="Collapsed"/>
-                <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="4,4"/>
+                <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="0,4,6,4"/>
                 <Button x:Name="CreateLinkButton" Content="Create Link" Click="CreateLink_Click"
                         Margin="0,0,6,0" Style="{StaticResource AccentButton}" Visibility="Collapsed"/>
                 <Button x:Name="AddLinkButton" Content="Add Link" Click="AddLink_Click"
@@ -201,17 +201,6 @@
                 </Style>
             </DataGrid.RowStyle>
 
-            <DataGrid.ContextMenu>
-                <ContextMenu>
-                    <MenuItem Header="Open Link Root" Click="OpenLinkRoot_Click" />
-                    <MenuItem Header="Open Target Root" Click="OpenTargetRoot_Click" />
-                    <MenuItem Tag="RecreateLink" Header="Recreate Link" Click="RecreateLink_Click" />
-                    <MenuItem Header="Show Link" Click="ShowLink_Click" />
-                    <MenuItem Header="Hide Link" Click="HideLink_Click" />
-                    <MenuItem Header="System Link" Click="SystemLink_Click" />
-                    <MenuItem Header="Delete Link" Click="DeleteLink_Click" />
-                </ContextMenu>
-            </DataGrid.ContextMenu>
 
             <DataGrid.Columns>
                 <DataGridTemplateColumn Width="28" CanUserResize="False">

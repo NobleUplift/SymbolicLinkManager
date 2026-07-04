@@ -111,6 +111,30 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		}
 	}
 
+	private void AppendLinkToJson(LinkPair link)
+	{
+		try
+		{
+			var links = new List<LinkPair>();
+			if (File.Exists(LinksJsonPath))
+			{
+				var existing = JsonSerializer.Deserialize<LinkData>(File.ReadAllText(LinksJsonPath));
+				if (existing?.Links != null)
+					links = existing.Links;
+			}
+			if (links.Any(l => l.Link.Equals(link.Link, StringComparison.OrdinalIgnoreCase)))
+				return;
+			links.Add(link);
+			Directory.CreateDirectory(DataDir);
+			File.WriteAllText(LinksJsonPath, JsonSerializer.Serialize(
+				new LinkData { Links = links }, new JsonSerializerOptions { WriteIndented = true }));
+		}
+		catch (Exception ex)
+		{
+			MessageBox.Show($"Failed to save: {ex.Message}", "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+		}
+	}
+
 	// ── Profile loading ───────────────────────────────────────────────────────
 
 	private void LoadProfiles()
@@ -349,22 +373,97 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	private void LinkDataGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
 	{
 		var row = FindAncestor<DataGridRow>((DependencyObject)e.OriginalSource);
-		if (row == null) return;
+		if (row == null)
+		{
+			LinkDataGrid.ContextMenu = null;
+			return;
+		}
 
 		LinkDataGrid.SelectedItem = row.Item;
 
-		if (row.Item is LinkPair link)
+		if (row.Item is not LinkPair link) return;
+
+		bool linkExists = link.LinkValidity == (int)LinkValidityEnum.Valid;
+		bool isHidden = link.LinkAttribute != (int)LinkAttributeEnum.None;
+
+		var menu = new ContextMenu();
+
+		var createItem = new MenuItem { Header = linkExists ? "Recreate Link" : "Create Link" };
+		createItem.Click += RecreateLink_Click;
+		menu.Items.Add(createItem);
+
+		bool canEdit = _activeSystemTarget == null && _activeProfile != null && !_activeProfile.IsReadOnly;
+		if (canEdit)
 		{
-			bool linkExists = link.LinkValidity == (int)LinkValidityEnum.Valid;
-			foreach (var item in LinkDataGrid.ContextMenu.Items.OfType<MenuItem>())
-			{
-				if (item.Tag?.ToString() == "RecreateLink")
-				{
-					item.Header = linkExists ? "Recreate Link" : "Create Link";
-					break;
-				}
-			}
+			var editItem = new MenuItem { Header = "Edit Link" };
+			editItem.Click += EditLink_Click;
+			menu.Items.Add(editItem);
 		}
+
+		if (linkExists && _activeProfile == null && _activeSystemTarget == null)
+		{
+			var deleteItem = new MenuItem { Header = "Delete Link" };
+			deleteItem.Click += DeleteLink_Click;
+			menu.Items.Add(deleteItem);
+		}
+
+		if (_activeProfile != null && !_activeProfile.IsReadOnly)
+		{
+			var removeItem = new MenuItem { Header = "Remove Link" };
+			removeItem.Click += RemoveLink_Click;
+			menu.Items.Add(removeItem);
+		}
+
+		if (isHidden)
+		{
+			var showItem = new MenuItem { Header = "Show Link" };
+			showItem.Click += ShowLink_Click;
+			menu.Items.Add(showItem);
+		}
+		else
+		{
+			var hideItem = new MenuItem { Header = "Hide Link" };
+			hideItem.Click += HideLink_Click;
+			menu.Items.Add(hideItem);
+		}
+
+		if (link.LinkAttribute == (int)LinkAttributeEnum.Hidden)
+		{
+			var sysItem = new MenuItem { Header = "System Link" };
+			sysItem.Click += SystemLink_Click;
+			menu.Items.Add(sysItem);
+		}
+
+		menu.Items.Add(new Separator());
+
+		var openLinkItem = new MenuItem { Header = "Open Link Parent" };
+		openLinkItem.Click += OpenLinkRoot_Click;
+		menu.Items.Add(openLinkItem);
+
+		var openTargetItem = new MenuItem { Header = "Open Target Parent" };
+		openTargetItem.Click += OpenTargetRoot_Click;
+		menu.Items.Add(openTargetItem);
+
+		LinkDataGrid.ContextMenu = menu;
+	}
+
+	private void EditLink_Click(object sender, RoutedEventArgs e)
+	{
+		var link = LinkDataGrid.SelectedItem as LinkPair;
+		if (link == null) return;
+
+		var linkForm = new LinkForm(link: link) { IsAdmin = this.IsAdmin };
+		if (linkForm.ShowDialog() != true) return;
+
+		var updated = linkForm.Link;
+		link.Link = updated.Link;
+		link.Target = updated.Target;
+		link.LinkType = updated.LinkType;
+		link.LinkAttribute = updated.LinkAttribute;
+		link.Validate();
+
+		if (_activeProfile == null) SaveLinksToJson();
+		LinkDataGrid.Items.Refresh();
 	}
 
 	private static T FindAncestor<T>(DependencyObject current) where T : DependencyObject
@@ -380,11 +479,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	private void RecreateLink_Click(object sender, RoutedEventArgs e)
 	{
 		var link = LinkDataGrid.SelectedItem as LinkPair;
-		if (link == null)
-		{
-			MessageBox.Show("No link selected.", "Recreate Link", MessageBoxButton.OK, MessageBoxImage.Warning);
-			return;
-		}
+		if (link == null) return;
+
+		bool isRecreate = link.LinkValidity == (int)LinkValidityEnum.Valid;
+		string title = isRecreate ? "Recreate Link" : "Create Link";
 
 		string deleteCmd = (link.LinkType == (int)LinkTypeEnum.File || link.LinkType == (int)LinkTypeEnum.Hard)
 			? $"del /F \"{link.Link}\""
@@ -401,7 +499,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 		if (mklinkCmd == null)
 		{
-			MessageBox.Show($"Cannot recreate: link type is not set for\n{link.Link}", "Recreate Link", MessageBoxButton.OK, MessageBoxImage.Warning);
+			MessageBox.Show($"Link type is not set for\n{link.Link}", title, MessageBoxButton.OK, MessageBoxImage.Warning);
 			return;
 		}
 
@@ -409,19 +507,34 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		bool fileExists = !dirExists && File.Exists(link.Link);
 		bool linkPathExists = dirExists || fileExists;
 
-		if (linkPathExists)
+		if (!isRecreate)
 		{
-			bool isReparsePoint = File.GetAttributes(link.Link).HasFlag(FileAttributes.ReparsePoint);
-			if (!isReparsePoint)
+			// Create mode: if anything exists at the path the validity is stale — scan first
+			if (linkPathExists)
 			{
-				string kind = dirExists ? "Directory" : "File";
-				MessageBox.Show($"{kind} exists at this location, please re/move it.\n\n{link.Link}",
-					"Recreate Link", MessageBoxButton.OK, MessageBoxImage.Warning);
+				MessageBox.Show(
+					$"Something already exists at this location. Use Scan Links to refresh the status before creating.\n\n{link.Link}",
+					title, MessageBoxButton.OK, MessageBoxImage.Warning);
 				return;
 			}
 		}
+		else
+		{
+			// Recreate mode: path should be a reparse point — guard against real files/dirs
+			if (linkPathExists)
+			{
+				bool isReparsePoint = File.GetAttributes(link.Link).HasFlag(FileAttributes.ReparsePoint);
+				if (!isReparsePoint)
+				{
+					string kind = dirExists ? "Directory" : "File";
+					MessageBox.Show($"{kind} exists at this location, please re/move it.\n\n{link.Link}",
+						title, MessageBoxButton.OK, MessageBoxImage.Warning);
+					return;
+				}
+			}
+		}
 
-		string fullCmd = linkPathExists ? $"{deleteCmd} && {mklinkCmd}" : mklinkCmd;
+		string fullCmd = (isRecreate && linkPathExists) ? $"{deleteCmd} && {mklinkCmd}" : mklinkCmd;
 		var psi = new ProcessStartInfo
 		{
 			FileName = "cmd.exe",
@@ -438,14 +551,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		p.WaitForExit();
 
 		link.Validate();
-		if (_activeProfile == null) SaveLinksToJson();
+		if (_activeProfile == null && _activeSystemTarget == null)
+			SaveLinksToJson();
+		else
+			AppendLinkToJson(link);
 		LinkDataGrid.Items.Refresh();
 
 		string combined = string.Join("\n", new[] { output, error }.Where(s => !string.IsNullOrWhiteSpace(s)));
 		string result = p.ExitCode == 0 ? "Success" : $"Failed (exit code {p.ExitCode})";
 		MessageBox.Show(
 			$"Command:\n{fullCmd}\n\n{result}\n{combined}".Trim(),
-			"Recreate Link", MessageBoxButton.OK,
+			title, MessageBoxButton.OK,
 			p.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Error);
 	}
 
@@ -484,20 +600,54 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null) return;
 
-		if (_activeProfile != null)
+		string deleteCmd = (link.LinkType == (int)LinkTypeEnum.File || link.LinkType == (int)LinkTypeEnum.Hard)
+			? $"del /F \"{link.Link}\""
+			: $"rd /Q \"{link.Link}\"";
+
+		var psi = new ProcessStartInfo
 		{
-			// Find and remove the corresponding profile entry by resolved path
-			int index = LinkPairs.IndexOf(link);
-			if (index >= 0 && index < _activeProfile.Links.Count)
-				_activeProfile.Links.RemoveAt(index);
-			SaveActiveProfile();
-			LoadProfileLinks();
-		}
-		else
+			FileName = "cmd.exe",
+			Arguments = $"/c {deleteCmd}",
+			UseShellExecute = false,
+			CreateNoWindow = true,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true
+		};
+
+		using var p = Process.Start(psi);
+		string output = p.StandardOutput.ReadToEnd();
+		string error = p.StandardError.ReadToEnd();
+		p.WaitForExit();
+
+		string combined = string.Join("\n", new[] { output, error }.Where(s => !string.IsNullOrWhiteSpace(s)));
+		string result = p.ExitCode == 0 ? "Success" : $"Failed (exit code {p.ExitCode})";
+		MessageBox.Show(
+			$"Command:\n{deleteCmd}\n\n{result}\n{combined}".Trim(),
+			"Delete Link", MessageBoxButton.OK,
+			p.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Error);
+
+		if (p.ExitCode == 0)
 		{
 			LinkPairs.Remove(link);
 			SaveLinksToJson();
 		}
+		else
+		{
+			link.Validate();
+			LinkDataGrid.Items.Refresh();
+		}
+	}
+
+	private void RemoveLink_Click(object sender, RoutedEventArgs e)
+	{
+		var link = LinkDataGrid.SelectedItem as LinkPair;
+		if (link == null || _activeProfile == null) return;
+
+		int index = LinkPairs.IndexOf(link);
+		if (index >= 0 && index < _activeProfile.Links.Count)
+			_activeProfile.Links.RemoveAt(index);
+		SaveActiveProfile();
+		LoadProfileLinks();
 	}
 
 	private void OpenLinkRoot_Click(object sender, RoutedEventArgs e)
@@ -517,7 +667,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	private static void OpenInExplorer(string path)
 	{
 		if (string.IsNullOrWhiteSpace(path)) return;
-		Process.Start("explorer.exe", $"/select,\"{path}\"");
+		string parent = Path.GetDirectoryName(path);
+		if (!string.IsNullOrEmpty(parent))
+			Process.Start("explorer.exe", $"\"{parent}\"");
 	}
 
 	// ── Toolbar buttons ───────────────────────────────────────────────────────

@@ -71,6 +71,15 @@ SymbolicLinkManager/
 - `Converters/IntEqualsConverter.cs` — used by radio buttons to bind `LinkType` int to checked state.
 - `Converters/BoolToHideConverter.cs` — toggles "Hide"/"Unhide" button label.
 
+### Terminology
+
+These terms have distinct meanings and must not be conflated in UI labels or code:
+
+- **Add Link**: Adds a link entry to a profile without creating anything on the filesystem.
+- **Remove Link**: Removes a link entry from a profile.
+- **Create Link**: Creates a link on the filesystem (runs `mklink`).
+- **Delete Link**: Deletes a link from the filesystem (runs `del` or `rd`). Only valid in `< All Links >` view — never in System, Default, or User profile views, which are read-only with respect to filesystem operations initiated from the list.
+
 ### Link operations
 
 All link creation/modification is done by spawning `cmd.exe /c <command>`. The generated commands use `mklink`, `mklink /D`, `mklink /H`, `mklink /J`, and `ATTRIB +H`/`+S`. Reparse points are detected via `FileAttributes.ReparsePoint`.
