@@ -273,12 +273,25 @@
                 <DataGridTextColumn Header="Link" Binding="{Binding Link}" Width="*">
                     <DataGridTextColumn.CellStyle>
                         <Style TargetType="DataGridCell" BasedOn="{StaticResource GridCell}">
+                            <Setter Property="ToolTip" Value="{Binding LinkStatusMessage}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding LinkValidity}" Value="1">
-                                    <Setter Property="Background" Value="#DFF6DD" />
+                                    <Setter Property="Background" Value="#DFF6DD" /><!-- Green:  valid link -->
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding LinkValidity}" Value="2">
-                                    <Setter Property="Background" Value="#FDE7E9" />
+                                    <Setter Property="Background" Value="#FFF9DB" /><!-- Yellow: nothing at path -->
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding LinkValidity}" Value="3">
+                                    <Setter Property="Background" Value="#FEECD0" /><!-- Orange: broken reparse point -->
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding LinkValidity}" Value="4">
+                                    <Setter Property="Background" Value="#FDE7E9" /><!-- Red:    real file/folder instead of link -->
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding LinkValidity}" Value="5">
+                                    <Setter Property="Background" Value="#EFE6FF" /><!-- Purple: link works but wrong type or target -->
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding LinkValidity}" Value="6">
+                                    <Setter Property="Background" Value="#E8E8E8" /><!-- Gray:   access denied -->
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -288,12 +301,19 @@
                 <DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="*">
                     <DataGridTextColumn.CellStyle>
                         <Style TargetType="DataGridCell" BasedOn="{StaticResource GridCell}">
+                            <Setter Property="ToolTip" Value="{Binding TargetStatusMessage}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding TargetValidity}" Value="1">
-                                    <Setter Property="Background" Value="#DFF6DD" />
+                                    <Setter Property="Background" Value="#DFF6DD" /><!-- Green:  valid target -->
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding TargetValidity}" Value="2">
-                                    <Setter Property="Background" Value="#FDE7E9" />
+                                    <Setter Property="Background" Value="#FFF9DB" /><!-- Yellow: target does not exist -->
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding TargetValidity}" Value="4">
+                                    <Setter Property="Background" Value="#FDE7E9" /><!-- Red:    target type mismatch -->
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding TargetValidity}" Value="6">
+                                    <Setter Property="Background" Value="#E8E8E8" /><!-- Gray:   access denied -->
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>

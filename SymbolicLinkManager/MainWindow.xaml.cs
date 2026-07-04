@@ -384,11 +384,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		if (row.Item is not LinkPair link) return;
 
 		bool linkExists = link.LinkValidity == (int)LinkValidityEnum.Valid;
+		bool linkOnFilesystem = linkExists
+			|| link.LinkValidity == (int)LinkValidityEnum.Broken
+			|| link.LinkValidity == (int)LinkValidityEnum.Mismatch;
 		bool isHidden = link.LinkAttribute != (int)LinkAttributeEnum.None;
 
 		var menu = new ContextMenu();
 
-		var createItem = new MenuItem { Header = linkExists ? "Recreate Link" : "Create Link" };
+		var createItem = new MenuItem { Header = linkOnFilesystem ? "Recreate Link" : "Create Link" };
 		createItem.Click += RecreateLink_Click;
 		menu.Items.Add(createItem);
 
@@ -481,7 +484,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null) return;
 
-		bool isRecreate = link.LinkValidity == (int)LinkValidityEnum.Valid;
+		bool isRecreate = link.LinkValidity == (int)LinkValidityEnum.Valid
+		               || link.LinkValidity == (int)LinkValidityEnum.Broken
+		               || link.LinkValidity == (int)LinkValidityEnum.Mismatch;
 		string title = isRecreate ? "Recreate Link" : "Create Link";
 
 		string deleteCmd = (link.LinkType == (int)LinkTypeEnum.File || link.LinkType == (int)LinkTypeEnum.Hard)
@@ -503,9 +508,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			return;
 		}
 
+		// Use GetAttributes to detect broken reparse points — Exists() returns false for broken symlinks
 		bool dirExists = Directory.Exists(link.Link);
 		bool fileExists = !dirExists && File.Exists(link.Link);
 		bool linkPathExists = dirExists || fileExists;
+		if (!linkPathExists)
+		{
+			try { _ = File.GetAttributes(link.Link); linkPathExists = true; }
+			catch { }
+		}
 
 		if (!isRecreate)
 		{

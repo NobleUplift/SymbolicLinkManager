@@ -92,6 +92,23 @@ All link creation/modification is done by spawning `cmd.exe /c <command>`. The g
 
 Never add `/S` to `rd` and never use `del /F /S` or equivalent recursive deletes anywhere in Recreate or Delete logic.
 
+## Status Colors
+
+Link and Target cells are colored based on `LinkValidityEnum`. Values map to integers used in XAML `DataTrigger`s.
+
+| Color | Enum value | Meaning |
+|---|---|---|
+| Green `#DFF6DD` | `Valid = 1` | Exists as the correct type; resolves to the expected path |
+| Yellow `#FFF9DB` | `Missing = 2` | Nothing exists at this path — not yet created |
+| Orange `#FEECD0` | `Broken = 3` | Reparse point exists but its target is missing or inaccessible |
+| Red `#FDE7E9` | `WrongType = 4` | Real file/folder instead of a link (Link), or target type mismatch (Target) |
+| Purple `#EFE6FF` | `Mismatch = 5` | Link works but wrong link type (file vs directory) or points to a different path than Links.json |
+| Gray `#E8E8E8` | `AccessDenied = 6` | Cannot read the path — permission error |
+
+Non-green states show a tooltip via `LinkStatusMessage` / `TargetStatusMessage` properties on `LinkPair`, which are null for Valid (suppressing the tooltip).
+
+The Target column does not use Orange (Broken) or Purple (Mismatch) — those states only apply to the Link side.
+
 ## Known issues / unfinished work
 
 - `LinkForm.xaml.cs` Scenario 2A has a TODO to move `Directory.Move` into a `cmd.exe` call for consistency with the rest of file operations.
