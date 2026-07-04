@@ -1,0 +1,17 @@
+{
+  "Name": "Cross-Drive Relocation: AppData\\Roaming as $HOME",
+  "IsReadOnly": true,
+  "DefaultLinkRoots": [ "%USERPROFILE%" ],
+  "DefaultTargetRoots": [ "%APPDATA%" ],
+  "Links": [
+    { "RelativeLinkPath": ".eclipse",        "RelativeTargetPath": ".eclipse",        "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".m2",             "RelativeTargetPath": ".m2",             "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".netbeans",       "RelativeTargetPath": ".netbeans",       "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".netbeans-derby", "RelativeTargetPath": ".netbeans-derby", "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".p4merge",        "RelativeTargetPath": ".p4merge",        "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".p4qt",           "RelativeTargetPath": ".p4qt",           "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".ssh",            "RelativeTargetPath": ".ssh",            "LinkType": 4, "LinkAttribute": 1 },
+    { "RelativeLinkPath": ".gitconfig",      "RelativeTargetPath": ".gitconfig",      "LinkType": 1, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".drjava",         "RelativeTargetPath": ".drjava",         "LinkType": 1, "LinkAttribute": 0 }
+  ]
+}

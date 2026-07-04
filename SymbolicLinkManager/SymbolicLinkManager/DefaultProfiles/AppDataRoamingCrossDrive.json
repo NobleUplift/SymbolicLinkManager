@@ -1,0 +1,19 @@
+{
+  "Name": "Cross-Drive Relocation: AppData\\Roaming",
+  "IsReadOnly": true,
+  "DefaultLinkRoots": [ "%APPDATA%" ],
+  "DefaultTargetRoots": [ "%APPDATA:C=D%" ],
+  "Links": [
+    { "RelativeLinkPath": ".gitconfig",  "RelativeTargetPath": ".gitconfig",  "LinkType": 1, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".gitk",       "RelativeTargetPath": ".gitk",       "LinkType": 1, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".m2",         "RelativeTargetPath": ".m2",         "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".minecraft",  "RelativeTargetPath": ".minecraft",  "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": ".ssh",        "RelativeTargetPath": ".ssh",        "LinkType": 4, "LinkAttribute": 1 },
+    { "RelativeLinkPath": "FileZilla",   "RelativeTargetPath": "FileZilla",   "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Mozilla",     "RelativeTargetPath": "Mozilla",     "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "MySQL",       "RelativeTargetPath": "MySQL",       "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Skype",       "RelativeTargetPath": "Skype",       "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "TS3Client",   "RelativeTargetPath": "TS3Client",   "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Ubisoft",     "RelativeTargetPath": "Ubisoft",     "LinkType": 4, "LinkAttribute": 0 }
+  ]
+}

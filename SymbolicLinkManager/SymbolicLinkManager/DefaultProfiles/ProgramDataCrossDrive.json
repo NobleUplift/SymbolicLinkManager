@@ -1,0 +1,9 @@
+{
+  "Name": "Cross-Drive Relocation: ProgramData",
+  "IsReadOnly": true,
+  "DefaultLinkRoots": [ "%PROGRAMDATA%" ],
+  "DefaultTargetRoots": [ "%PROGRAMDATA:C=D%" ],
+  "Links": [
+    { "RelativeLinkPath": "MySQL", "RelativeTargetPath": "MySQL", "LinkType": 4, "LinkAttribute": 0 }
+  ]
+}

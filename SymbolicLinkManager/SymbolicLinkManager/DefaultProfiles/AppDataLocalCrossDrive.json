@@ -1,0 +1,11 @@
+{
+  "Name": "Cross-Drive Relocation: AppData\\Local",
+  "IsReadOnly": true,
+  "DefaultLinkRoots": [ "%LOCALAPPDATA%" ],
+  "DefaultTargetRoots": [ "%LOCALAPPDATA:C=D%" ],
+  "Links": [
+    { "RelativeLinkPath": "Google",             "RelativeTargetPath": "Google",             "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Microsoft\\OneNote", "RelativeTargetPath": "Microsoft\\OneNote", "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Tor",                "RelativeTargetPath": "Tor",                "LinkType": 4, "LinkAttribute": 0 }
+  ]
+}
