@@ -115,6 +115,8 @@
                 <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="0,4,6,4"/>
                 <Button x:Name="CreateLinkButton" Content="Create Link" Click="CreateLink_Click"
                         Margin="0,0,6,0" Style="{StaticResource AccentButton}" Visibility="Collapsed"/>
+                <Button x:Name="CreateAllLinksButton" Content="Create All Links" Click="CreateAllLinks_Click"
+                        Margin="0,0,6,0" Style="{StaticResource AccentButton}" Visibility="Collapsed"/>
                 <Button x:Name="AddLinkButton" Content="Add Link" Click="AddLink_Click"
                         Margin="0,0,6,0" Style="{StaticResource AccentButton}" Visibility="Collapsed"/>
                 <Button Content="Scan Links" Click="ScanLinks_Click"

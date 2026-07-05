@@ -251,6 +251,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			_activeSystemTarget = null;
 			RootSelectorRow.Visibility = Visibility.Visible;
 			CreateLinkButton.Visibility = Visibility.Collapsed;
+			CreateAllLinksButton.Visibility = Visibility.Visible;
 			AddLinkButton.Visibility = profile.IsReadOnly ? Visibility.Collapsed : Visibility.Visible;
 			DeleteProfileButton.Visibility = profile.IsReadOnly ? Visibility.Collapsed : Visibility.Visible;
 
@@ -271,6 +272,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			_activeSystemTarget = systemTarget;
 			RootSelectorRow.Visibility = Visibility.Collapsed;
 			CreateLinkButton.Visibility = Visibility.Collapsed;
+			CreateAllLinksButton.Visibility = Visibility.Collapsed;
 			AddLinkButton.Visibility = Visibility.Collapsed;
 			DeleteProfileButton.Visibility = Visibility.Collapsed;
 
@@ -287,6 +289,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			_activeSystemTarget = null;
 			RootSelectorRow.Visibility = Visibility.Collapsed;
 			CreateLinkButton.Visibility = Visibility.Visible;
+			CreateAllLinksButton.Visibility = Visibility.Collapsed;
 			AddLinkButton.Visibility = Visibility.Collapsed;
 			DeleteProfileButton.Visibility = Visibility.Collapsed;
 
@@ -534,24 +537,54 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		               || link.LinkValidity == (int)LinkValidityEnum.Mismatch;
 		string title = isRecreate ? "Recreate Link" : "Create Link";
 
-		string deleteCmd = (link.LinkType == (int)LinkTypeEnum.File || link.LinkType == (int)LinkTypeEnum.Hard)
+		var result = TryCreateLink(link);
+
+		if (result.Status == "Skipped")
+		{
+			MessageBox.Show(result.Detail, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+			return;
+		}
+
+		if (_activeProfile == null && _activeSystemTarget == null)
+			SaveLinksToJson();
+		else
+			AppendLinkToJson(link);
+		LinkDataGrid.Items.Refresh();
+
+		MessageBox.Show(result.Detail, title, MessageBoxButton.OK,
+			result.Status == "Success" ? MessageBoxImage.Information : MessageBoxImage.Error);
+	}
+
+	private static string? BuildMklinkCommand(LinkPair link) => link.LinkType switch
+	{
+		(int)LinkTypeEnum.File      => $"mklink \"{link.Link}\" \"{link.Target}\"",
+		(int)LinkTypeEnum.Directory => $"mklink /D \"{link.Link}\" \"{link.Target}\"",
+		(int)LinkTypeEnum.Hard      => $"mklink /H \"{link.Link}\" \"{link.Target}\"",
+		(int)LinkTypeEnum.Junction  => $"mklink /J \"{link.Link}\" \"{link.Target}\"",
+		_ => null
+	};
+
+	private static string BuildDeleteCommand(LinkPair link) =>
+		(link.LinkType == (int)LinkTypeEnum.File || link.LinkType == (int)LinkTypeEnum.Hard)
 			? $"del /F \"{link.Link}\""
 			: $"rd /Q \"{link.Link}\"";
 
-		string mklinkCmd = link.LinkType switch
-		{
-			(int)LinkTypeEnum.File      => $"mklink \"{link.Link}\" \"{link.Target}\"",
-			(int)LinkTypeEnum.Directory => $"mklink /D \"{link.Link}\" \"{link.Target}\"",
-			(int)LinkTypeEnum.Hard      => $"mklink /H \"{link.Link}\" \"{link.Target}\"",
-			(int)LinkTypeEnum.Junction  => $"mklink /J \"{link.Link}\" \"{link.Target}\"",
-			_ => null
-		};
+	private static string? BuildAttribFlags(LinkPair link) => link.LinkAttribute switch
+	{
+		(int)LinkAttributeEnum.System => "+H +S",
+		(int)LinkAttributeEnum.Hidden => "+H",
+		_ => null
+	};
 
+	private LinkCreationResult TryCreateLink(LinkPair link)
+	{
+		bool isRecreate = link.LinkValidity == (int)LinkValidityEnum.Valid
+		               || link.LinkValidity == (int)LinkValidityEnum.Broken
+		               || link.LinkValidity == (int)LinkValidityEnum.Mismatch;
+
+		string? mklinkCmd = BuildMklinkCommand(link);
 		if (mklinkCmd == null)
-		{
-			MessageBox.Show($"Link type is not set for\n{link.Link}", title, MessageBoxButton.OK, MessageBoxImage.Warning);
-			return;
-		}
+			return new LinkCreationResult("Skipped", link.Link, link.Target, $"Link type is not set for\n{link.Link}");
 
 		// Use GetAttributes to detect broken reparse points — Exists() returns false for broken symlinks
 		bool dirExists = Directory.Exists(link.Link);
@@ -565,39 +598,28 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 		if (!isRecreate)
 		{
-			// Create mode: if anything exists at the path the validity is stale — scan first
 			if (linkPathExists)
-			{
-				MessageBox.Show(
-					$"Something already exists at this location. Use Scan Links to refresh the status before creating.\n\n{link.Link}",
-					title, MessageBoxButton.OK, MessageBoxImage.Warning);
-				return;
-			}
+				return new LinkCreationResult("Skipped", link.Link, link.Target,
+					$"Something already exists at this location. Use Scan Links to refresh the status before creating.\n\n{link.Link}");
 		}
 		else
 		{
-			// Recreate mode: path should be a reparse point — guard against real files/dirs
 			if (linkPathExists)
 			{
 				bool isReparsePoint = File.GetAttributes(link.Link).HasFlag(FileAttributes.ReparsePoint);
 				if (!isReparsePoint)
 				{
 					string kind = dirExists ? "Directory" : "File";
-					MessageBox.Show($"{kind} exists at this location, please re/move it.\n\n{link.Link}",
-						title, MessageBoxButton.OK, MessageBoxImage.Warning);
-					return;
+					return new LinkCreationResult("Skipped", link.Link, link.Target,
+						$"{kind} exists at this location, please re/move it.\n\n{link.Link}");
 				}
 			}
 		}
 
+		string deleteCmd = BuildDeleteCommand(link);
 		string fullCmd = (isRecreate && linkPathExists) ? $"{deleteCmd} && {mklinkCmd}" : mklinkCmd;
 
-		string attribFlags = link.LinkAttribute switch
-		{
-			(int)LinkAttributeEnum.System => "+H +S",
-			(int)LinkAttributeEnum.Hidden => "+H",
-			_ => null
-		};
+		string? attribFlags = BuildAttribFlags(link);
 		if (attribFlags != null)
 			fullCmd += $" && ATTRIB {attribFlags} \"{link.Link}\" /L";
 
@@ -617,18 +639,48 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		p.WaitForExit();
 
 		link.Validate();
-		if (_activeProfile == null && _activeSystemTarget == null)
-			SaveLinksToJson();
-		else
-			AppendLinkToJson(link);
-		LinkDataGrid.Items.Refresh();
 
 		string combined = string.Join("\n", new[] { output, error }.Where(s => !string.IsNullOrWhiteSpace(s)));
-		string result = p.ExitCode == 0 ? "Success" : $"Failed (exit code {p.ExitCode})";
-		MessageBox.Show(
-			$"Command:\n{fullCmd}\n\n{result}\n{combined}".Trim(),
-			title, MessageBoxButton.OK,
-			p.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Error);
+		string statusText = p.ExitCode == 0 ? "Success" : $"Failed (exit code {p.ExitCode})";
+		string detail = $"Command:\n{fullCmd}\n\n{statusText}\n{combined}".Trim();
+
+		return new LinkCreationResult(p.ExitCode == 0 ? "Success" : "Failed", link.Link, link.Target, detail);
+	}
+
+	private void CreateAllLinks_Click(object sender, RoutedEventArgs e)
+	{
+		var results = new List<LinkCreationResult>();
+
+		foreach (var link in LinkPairs.ToList())
+		{
+			int validity = link.LinkValidity;
+			string? skipReason = null;
+
+			if (validity == (int)LinkValidityEnum.Valid)
+				skipReason = "Already valid";
+			else if (validity == (int)LinkValidityEnum.WrongType)
+				skipReason = "Real file/folder at path — use Move and Create Link";
+			else if (validity == (int)LinkValidityEnum.AccessDenied)
+				skipReason = "Access denied";
+			else if (validity != (int)LinkValidityEnum.Missing &&
+			         validity != (int)LinkValidityEnum.Broken &&
+			         validity != (int)LinkValidityEnum.Mismatch)
+				skipReason = "Unknown status";
+
+			if (skipReason != null)
+			{
+				results.Add(new LinkCreationResult("Skipped", link.Link, link.Target, skipReason));
+				continue;
+			}
+
+			var result = TryCreateLink(link);
+			if (result.Status != "Skipped")
+				AppendLinkToJson(link);
+			results.Add(result);
+		}
+
+		LinkDataGrid.Items.Refresh();
+		new CreateAllLinksResultWindow(results) { Owner = this }.ShowDialog();
 	}
 
 	private void MoveAndCreateLink_Click(object sender, RoutedEventArgs e)
@@ -657,14 +709,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			return;
 		}
 
-		string mklinkCmd = link.LinkType switch
-		{
-			(int)LinkTypeEnum.File      => $"mklink \"{link.Link}\" \"{link.Target}\"",
-			(int)LinkTypeEnum.Directory => $"mklink /D \"{link.Link}\" \"{link.Target}\"",
-			(int)LinkTypeEnum.Hard      => $"mklink /H \"{link.Link}\" \"{link.Target}\"",
-			(int)LinkTypeEnum.Junction  => $"mklink /J \"{link.Link}\" \"{link.Target}\"",
-			_ => null
-		};
+		string? mklinkCmd = BuildMklinkCommand(link);
 
 		if (mklinkCmd == null)
 		{
@@ -732,12 +777,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		}
 
 		// Create the link
-		string linkAttribFlags = link.LinkAttribute switch
-		{
-			(int)LinkAttributeEnum.System => "+H +S",
-			(int)LinkAttributeEnum.Hidden => "+H",
-			_ => null
-		};
+		string? linkAttribFlags = BuildAttribFlags(link);
 		string linkCmd = linkAttribFlags != null
 			? $"{mklinkCmd} && ATTRIB {linkAttribFlags} \"{link.Link}\" /L"
 			: mklinkCmd;
@@ -868,9 +908,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null) return;
 
-		string deleteCmd = (link.LinkType == (int)LinkTypeEnum.File || link.LinkType == (int)LinkTypeEnum.Hard)
-			? $"del /F \"{link.Link}\""
-			: $"rd /Q \"{link.Link}\"";
+		string deleteCmd = BuildDeleteCommand(link);
 
 		var psi = new ProcessStartInfo
 		{
