@@ -7,10 +7,12 @@
   ],
   "DefaultTargetRoots": [
     "%USERPROFILE%\\Saved Games",
-    "%USERPROFILE:C=D%\\Saved Games"
+    "%USERPROFILE:C=D%\\Saved Games",
+    "%ONEDRIVE%\\Saved Games"
   ],
   "Links": [
     { "RelativeLinkPath": "Amnesia",                     "RelativeTargetPath": "Amnesia",                     "LinkType": 4, "LinkAttribute": 1 },
+    { "RelativeLinkPath": "Arma 3",                      "RelativeTargetPath": "Arma 3",                      "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "Assassin's Creed Rogue",      "RelativeTargetPath": "Assassin's Creed Rogue",      "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "Assassin's Creed Unity",      "RelativeTargetPath": "Assassin's Creed Unity",      "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "Avalanche Studios",            "RelativeTargetPath": "Avalanche Studios",            "LinkType": 4, "LinkAttribute": 1 },
@@ -37,13 +39,18 @@
     { "RelativeLinkPath": "Robot Entertainment",         "RelativeTargetPath": "Robot Entertainment",         "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "Rockstar Games",              "RelativeTargetPath": "Rockstar Games",              "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "SEGA",                        "RelativeTargetPath": "SEGA",                        "LinkType": 4, "LinkAttribute": 1 },
+    { "RelativeLinkPath": "Shiner",                      "RelativeTargetPath": "Shiner",                      "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "Starcraft",                   "RelativeTargetPath": "Starcraft",                   "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "StarCraft II",                "RelativeTargetPath": "StarCraft II",                "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "STAR WARS Battlefront II",    "RelativeTargetPath": "STAR WARS Battlefront II",    "LinkType": 4, "LinkAttribute": 1 },
+    { "RelativeLinkPath": "Steam Cloud",                 "RelativeTargetPath": "Steam Cloud",                 "LinkType": 4, "LinkAttribute": 1 },
+    { "RelativeLinkPath": "steamvr",                     "RelativeTargetPath": "steamvr",                     "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "Subvert Games",               "RelativeTargetPath": "Subvert Games",               "LinkType": 4, "LinkAttribute": 1 },
+    { "RelativeLinkPath": "Tabletop Simulator",          "RelativeTargetPath": "Tabletop Simulator",          "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "Telltale Games",              "RelativeTargetPath": "Telltale Games",              "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "The Witcher",                 "RelativeTargetPath": "The Witcher",                 "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "The Witcher 3",               "RelativeTargetPath": "The Witcher 3",               "LinkType": 4, "LinkAttribute": 1 },
+    { "RelativeLinkPath": "VentriloData",                "RelativeTargetPath": "VentriloData",                "LinkType": 4, "LinkAttribute": 1 },
     { "RelativeLinkPath": "WB Games",                    "RelativeTargetPath": "WB Games",                    "LinkType": 4, "LinkAttribute": 1 }
   ]
 }
