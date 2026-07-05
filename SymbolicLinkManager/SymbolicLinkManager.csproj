@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <ApplicationIcon>Resources\app-icon.ico</ApplicationIcon>
     <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -19,5 +20,13 @@
 	</ItemGroup>
 	<ItemGroup>
 	  <Folder Include="Enums\" />
+	  <Folder Include="Resources\" />
+	</ItemGroup>
+	<ItemGroup>
+	  <Resource Include="Resources\app-icon.svg" />
+	  <Resource Include="Resources\app-icon.ico" />
+	</ItemGroup>
+	<ItemGroup>
+	  <PackageReference Include="SharpVectors.Reloaded" Version="1.8.5" />
 	</ItemGroup>
 </Project>

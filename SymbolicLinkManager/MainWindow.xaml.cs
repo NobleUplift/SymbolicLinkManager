@@ -1,3 +1,5 @@
+using SharpVectors.Converters;
+using SharpVectors.Renderers.Wpf;
 using SymbolicLinkManager.Json;
 using SymbolicLinkManager.Services;
 using System.Collections.ObjectModel;
@@ -56,11 +58,28 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		LinkPairs = new ObservableCollection<LinkPair>();
 		InitializeComponent();
 		DataContext = this;
+		LoadAppIcon();
 		CheckUACStatus();
 
 		LoadLinksFromJson();
 		LoadProfiles();
 		ScanAllLinks();
+	}
+
+	private void LoadAppIcon()
+	{
+		try
+		{
+			var iconUri = new Uri("pack://application:,,,/Resources/app-icon.svg", UriKind.Absolute);
+			var resourceInfo = Application.GetResourceStream(iconUri);
+			if (resourceInfo == null) return;
+			using var stream = resourceInfo.Stream;
+			var reader = new FileSvgReader(new WpfDrawingSettings());
+			var drawing = reader.Read(stream);
+			if (drawing != null)
+				Icon = new DrawingImage(drawing);
+		}
+		catch { }
 	}
 
 	private void CheckUACStatus()
