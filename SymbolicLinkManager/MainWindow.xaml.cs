@@ -356,22 +356,26 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		}
 	}
 
+	// Strips only characters illegal in Windows filenames — used to produce human-readable display values
+	private static string StripWindowsIllegalChars(string s) =>
+		new string(s.Where(c => "/\\:*?\"<>|".IndexOf(c) < 0).ToArray());
+
+	// Strips all non-alphanumeric characters — used to produce compact filename IDs
+	private static string StripSpecialChars(string s) =>
+		new string(s.Where(char.IsLetterOrDigit).ToArray());
+
 	private (List<string> categories, List<string> dirs) GetProfileParts()
 	{
 		var cats = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
 		var dirs = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-		foreach (var dir in new[] { DefaultProfilesDir, UserProfilesDir })
+		foreach (var name in _profileNameById.Values)
 		{
-			if (!Directory.Exists(dir)) continue;
-			foreach (var file in Directory.GetFiles(dir, "*.json"))
+			int idx = name.IndexOf(": ", StringComparison.Ordinal);
+			if (idx > 0 && idx < name.Length - 2)
 			{
-				var stem = Path.GetFileNameWithoutExtension(file);
-				int idx = stem.IndexOf('_');
-				if (idx > 0 && idx < stem.Length - 1)
-				{
-					cats.Add(stem[..idx]);
-					dirs.Add(stem[(idx + 1)..]);
-				}
+				// Display values keep spaces/hyphens; only illegal filesystem chars are stripped
+				cats.Add(StripWindowsIllegalChars(name[..idx].Trim()));
+				dirs.Add(StripWindowsIllegalChars(name[(idx + 2)..].Trim()));
 			}
 		}
 		return (cats.ToList(), dirs.ToList());
@@ -1109,8 +1113,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		string dir = dlg.LinkParentDirectory.Trim();
 		if (string.IsNullOrEmpty(category) || string.IsNullOrEmpty(dir)) return;
 
-		string fileName = $"{category}_{dir}.json";
-		string name = $"{category}_{dir}";
+		string catId = StripSpecialChars(category);
+		string dirId = StripSpecialChars(dir);
+		string fileName = $"{catId}_{dirId}.json";
+		string name = $"{category}: {dir}";
 		Directory.CreateDirectory(UserProfilesDir);
 		string destPath = Path.Combine(UserProfilesDir, fileName);
 

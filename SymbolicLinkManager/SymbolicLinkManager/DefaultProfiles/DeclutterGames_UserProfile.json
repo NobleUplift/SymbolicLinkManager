@@ -1,5 +1,5 @@
 {
-  "Name": "Declutter User Profile of Games",
+  "Name": "Declutter Games: User Profile",
   "IsReadOnly": true,
   "DefaultLinkRoots": [
     "%USERPROFILE%"

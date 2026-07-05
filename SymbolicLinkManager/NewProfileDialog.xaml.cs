@@ -14,22 +14,40 @@ public partial class NewProfileDialog : Window
 		InitializeComponent();
 		CategoryComboBox.ItemsSource = new List<string>(categories);
 		LinkParentDirComboBox.ItemsSource = new List<string>(linkParentDirs);
-		Loaded += (_, _) => CategoryComboBox.Focus();
+		Loaded += (_, _) => { FilenamePreview.Text = ".json"; CategoryComboBox.Focus(); };
 	}
+
+	private static string StripSpecialChars(string s) =>
+		new string(s.Where(char.IsLetterOrDigit).ToArray());
 
 	private void UpdatePreview()
 	{
 		string cat = CategoryComboBox.Text.Trim();
 		string dir = LinkParentDirComboBox.Text.Trim();
-		FilenamePreview.Text = (cat.Length > 0 || dir.Length > 0)
-			? $"{cat}_{dir}.json"
-			: string.Empty;
+
+		NamePreview.Text = cat.Length > 0 && dir.Length > 0 ? $"{cat}: {dir}"
+		                 : cat.Length > 0 ? cat
+		                 : dir;
+
+		FilenamePreview.Text = cat.Length == 0 && dir.Length == 0
+			? ".json"
+			: $"{StripSpecialChars(cat)}_{StripSpecialChars(dir)}.json";
 	}
 
 	private void CategoryComboBox_KeyUp(object sender, System.Windows.Input.KeyEventArgs e) => UpdatePreview();
-	private void CategoryComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdatePreview();
+	private void CategoryComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+	{
+		if (e.AddedItems.Count > 0 && e.AddedItems[0] is string selected)
+			CategoryComboBox.Text = selected;
+		UpdatePreview();
+	}
 	private void LinkParentDirComboBox_KeyUp(object sender, System.Windows.Input.KeyEventArgs e) => UpdatePreview();
-	private void LinkParentDirComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdatePreview();
+	private void LinkParentDirComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+	{
+		if (e.AddedItems.Count > 0 && e.AddedItems[0] is string selected)
+			LinkParentDirComboBox.Text = selected;
+		UpdatePreview();
+	}
 
 	private void CreateButton_Click(object sender, RoutedEventArgs e)
 	{
