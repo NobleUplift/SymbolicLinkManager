@@ -1,5 +1,5 @@
 {
-  "Name": "Declutter Games: Documents",
+  "Name": "Declutter Games: %USERPROFILE%\\Documents",
   "IsReadOnly": true,
   "DefaultLinkRoots": [
     "%ONEDRIVE%\\Documents",

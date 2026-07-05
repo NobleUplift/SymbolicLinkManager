@@ -1,5 +1,5 @@
 {
-  "Name": "Cross-Drive Relocation: AppData\\Local",
+  "Name": "Cross-Drive Relocation: %LOCALAPPDATA%",
   "IsReadOnly": true,
   "DefaultLinkRoots": [ "%LOCALAPPDATA%" ],
   "DefaultTargetRoots": [ "%LOCALAPPDATA:C=D%" ],

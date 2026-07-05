@@ -1,5 +1,5 @@
 {
-  "Name": "Cross-Drive Relocation: AppData\\Roaming As Linux $Home",
+  "Name": "Cross-Drive Relocation: %USERPROFILE% As Linux $Home",
   "IsReadOnly": true,
   "DefaultLinkRoots": [ "%USERPROFILE%" ],
   "DefaultTargetRoots": [ "%APPDATA%" ],

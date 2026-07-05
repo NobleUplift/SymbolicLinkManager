@@ -1,5 +1,5 @@
 {
-  "Name": "Cross-Drive Relocation: Public Folders",
+  "Name": "Cross-Drive Relocation: %PUBLIC%",
   "IsReadOnly": true,
   "DefaultLinkRoots": [ "%PUBLIC%" ],
   "DefaultTargetRoots": [ "%PUBLIC:C=D%" ],

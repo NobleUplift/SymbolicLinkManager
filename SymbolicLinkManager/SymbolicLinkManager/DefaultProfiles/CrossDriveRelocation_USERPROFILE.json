@@ -1,5 +1,5 @@
 {
-  "Name": "Cross-Drive Relocation: User Profile",
+  "Name": "Cross-Drive Relocation: %USERPROFILE%",
   "IsReadOnly": true,
   "DefaultLinkRoots": [ "%USERPROFILE%" ],
   "DefaultTargetRoots": [ "%USERPROFILE:C=D%" ],
