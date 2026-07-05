@@ -45,6 +45,8 @@ public bool IsAdmin { get; set; }
 		*/
 
 
+		private readonly LinkPair? _originalLink;
+
 		public LinkPair Link { get; private set; }
 
 		public LinkForm(LinkPair link = null, string initialLinkRoot = null, string initialTargetRoot = null)
@@ -69,6 +71,12 @@ public bool IsAdmin { get; set; }
 
 			if (link != null)
 			{
+				_originalLink = link;
+				Title = "Edit Link";
+				CreateButton.Visibility = Visibility.Collapsed;
+				SaveButton.Visibility = Visibility.Visible;
+				SaveAndCreateButton.Visibility = Visibility.Visible;
+				SaveButton.IsDefault = true;
 				LinkTextBox.Text = link.Link;
 				TargetTextBox.Text = link.Target;
 				LinkTypeFileRadioButton.IsChecked = link.LinkType == (int)LinkTypeEnum.File;
@@ -155,7 +163,7 @@ public bool IsAdmin { get; set; }
 			return System.IO.Path.GetFileName(trimmedPath);
 		}
 
-		private void CreateButton_Click(object sender, RoutedEventArgs e)
+		private bool TryBuildLink()
 		{
 			Link = new LinkPair
 			{
@@ -179,16 +187,6 @@ public bool IsAdmin { get; set; }
 							: (int)LinkAttributeEnum.None
 			};
 
-			/**
-			 * Four Scenarios
-			 *
-			 * 0A Check if Link/Target pair already exists in Links.json. If it does, show a message box and close the dialog.
-			 * 0B Link cannot equal Target
-			 * 1A Link does not exist, but Target does exist: create new link
-			 * 1B Link does not exist, and Target does not exist: if directory or junction, create a new folder at Target.
-			 * 2A Link exists, but Target does not exist, move Link to Target and then create a new link
-			 * 2B Link exists, and Target exists, add to Links.json since the link was missing.
-			 */
 			List<LinkPair> links = new List<LinkPair>();
 			if (File.Exists(LinksJsonPath))
 			{
@@ -198,13 +196,48 @@ public bool IsAdmin { get; set; }
 					links = linkData.Links;
 			}
 
-			// Scenario 0A: Check if Link/Target pair already exists
-			if (links.Any(l => l.Link == Link.Link && l.Target == Link.Target))
+			// Scenario 0A: Check if Link/Target pair already exists (exclude the entry being edited)
+			if (links.Any(l => l.Link == Link.Link && l.Target == Link.Target
+				&& !(_originalLink != null
+					 && l.Link == _originalLink.Link
+					 && l.Target == _originalLink.Target)))
 			{
 				MessageBox.Show("This Link/Target pair already exists.", "Duplicate", MessageBoxButton.OK, MessageBoxImage.Warning);
-				DialogResult = false;
-				return;
+				return false;
 			}
+
+			return true;
+		}
+
+		private void SaveButton_Click(object sender, RoutedEventArgs e)
+		{
+			if (!TryBuildLink()) return;
+			DialogResult = true;
+		}
+
+		private void SaveAndCreateButton_Click(object sender, RoutedEventArgs e)
+		{
+			if (!TryBuildLink()) return;
+			RunCreationScenarios(saveToJson: false);
+		}
+
+		private void CreateButton_Click(object sender, RoutedEventArgs e)
+		{
+			if (!TryBuildLink()) return;
+			RunCreationScenarios(saveToJson: true);
+		}
+
+		private void RunCreationScenarios(bool saveToJson)
+		{
+			/**
+			 * Four Scenarios
+			 *
+			 * 0B Link cannot equal Target
+			 * 1A Link does not exist, but Target does exist: create new link
+			 * 1B Link does not exist, and Target does not exist: if directory or junction, create a new folder at Target.
+			 * 2A Link exists, but Target does not exist, move Link to Target and then create a new link
+			 * 2B Link exists, and Target exists, add to Links.json since the link was missing.
+			 */
 
 			// SCENARIO 0B GOES HERE
 
@@ -216,7 +249,7 @@ public bool IsAdmin { get; set; }
 			if (!linkExists && targetExists)
 			{
 				CreateLinkProcess();
-				SaveLinkToJson(Link);
+				if (saveToJson) SaveLinkToJson(Link);
 				DialogResult = true;
 				return;
 			}
@@ -235,7 +268,7 @@ public bool IsAdmin { get; set; }
 					return;
 				}
 				CreateLinkProcess();
-				SaveLinkToJson(Link);
+				if (saveToJson) SaveLinkToJson(Link);
 				DialogResult = true;
 				return;
 			}
@@ -297,7 +330,7 @@ public bool IsAdmin { get; set; }
 					}
 					else
 					{
-						SaveLinkToJson(Link);
+						if (saveToJson) SaveLinkToJson(Link);
 						MessageBox.Show("Link added to profile.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
 						DialogResult = true;
 						return;
@@ -310,7 +343,7 @@ public bool IsAdmin { get; set; }
 					return;
 				}
 				CreateLinkProcess();
-				SaveLinkToJson(Link);
+				if (saveToJson) SaveLinkToJson(Link);
 				DialogResult = true;
 				return;
 			}
@@ -320,7 +353,7 @@ public bool IsAdmin { get; set; }
 			{
 				if (linkIsLink)
 				{
-					SaveLinkToJson(Link);
+					if (saveToJson) SaveLinkToJson(Link);
 					MessageBox.Show("Link added to profile.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
 				}
 				else

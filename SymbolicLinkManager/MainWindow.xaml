@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SymbolicLinkManager" xmlns:converters="clr-namespace:SymbolicLinkManager.Converters"
         mc:Ignorable="d"
-        Title="Symbolic Link Manager" Height="600" Width="900" MinWidth="870" MinHeight="300"
+        Title="Symbolic Link Manager" Height="600" Width="900" MinWidth="880" MinHeight="300"
         Background="#F0F0F0" FontFamily="Segoe UI">
 
     <Window.Resources>
@@ -141,6 +141,8 @@
                 </ComboBox>
                 <Button x:Name="CopyProfileButton" Content="Copy Profile" Click="CopyProfile_Click" Margin="0,0,6,0"
                         Style="{StaticResource AccentButton}" Visibility="Collapsed"/>
+                <Button x:Name="NewProfileButton" Content="New Profile" Click="NewProfile_Click" Margin="0,0,6,0"
+                        Style="{StaticResource AccentButton}"/>
                 <Button Content="Reload Profiles" Click="LoadProfile_Click" Margin="0,0,6,0"
                         Style="{StaticResource OutlineButton}"/>
                 <Button x:Name="DeleteProfileButton" Content="Delete Profile" Click="DeleteProfile_Click"

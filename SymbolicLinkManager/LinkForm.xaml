@@ -207,7 +207,15 @@
                         Style="{StaticResource OutlineButton}"
                         IsCancel="True"
                         Margin="0,0,8,0"/>
-                <Button Content="Create" Click="CreateButton_Click"
+                <Button x:Name="SaveButton" Content="Save" Click="SaveButton_Click"
+                        Style="{StaticResource OutlineButton}"
+                        Visibility="Collapsed"
+                        Margin="0,0,8,0"/>
+                <Button x:Name="SaveAndCreateButton" Content="Save and Create" Click="SaveAndCreateButton_Click"
+                        Style="{StaticResource AccentButton}"
+                        Visibility="Collapsed"
+                        Margin="0,0,8,0"/>
+                <Button x:Name="CreateButton" Content="Create" Click="CreateButton_Click"
                         Style="{StaticResource AccentButton}"
                         IsDefault="True"/>
             </StackPanel>

@@ -257,6 +257,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			ScanLinksButton.Visibility = Visibility.Collapsed;
 			CopyProfileButton.Visibility = filePath.StartsWith(DefaultProfilesDir, StringComparison.OrdinalIgnoreCase)
 				? Visibility.Visible : Visibility.Collapsed;
+			NewProfileButton.Visibility = Visibility.Collapsed;
 
 			_suppressRootEvents = true;
 			LinkRootComboBox.ItemsSource = profile.DefaultLinkRoots;
@@ -280,6 +281,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			DeleteProfileButton.Visibility = Visibility.Collapsed;
 			ScanLinksButton.Visibility = Visibility.Collapsed;
 			CopyProfileButton.Visibility = Visibility.Collapsed;
+			NewProfileButton.Visibility = Visibility.Collapsed;
 
 			LinkPairs.Clear();
 			foreach (var pair in SystemLinkScanner.Scan(systemTarget))
@@ -299,6 +301,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			DeleteProfileButton.Visibility = Visibility.Collapsed;
 			ScanLinksButton.Visibility = Visibility.Visible;
 			CopyProfileButton.Visibility = Visibility.Collapsed;
+			NewProfileButton.Visibility = Visibility.Visible;
 
 			LinkPairs.Clear();
 			LoadLinksFromJson();
@@ -999,8 +1002,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	{
 		if (_activeProfile == null) return;
 
-		string? name = InputDialog.Show(
-			"Enter a name for your copy of this profile:", "Copy Profile", _activeProfile.Name);
+		var dlg = new CopyProfileDialog(_activeProfile.Name) { Owner = this };
+		if (dlg.ShowDialog() != true) return;
+		string name = dlg.ProfileName!;
 		if (string.IsNullOrWhiteSpace(name)) return;
 
 		Directory.CreateDirectory(UserProfilesDir);
@@ -1023,6 +1027,41 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		};
 
 		var json = JsonSerializer.Serialize(copy, new JsonSerializerOptions { WriteIndented = true });
+		File.WriteAllText(destPath, json);
+
+		LoadProfiles();
+
+		foreach (ComboBoxItem item in FiltersComboBox.Items)
+		{
+			if (item.Tag is (Profile p, string _) && p.Name == name)
+			{
+				FiltersComboBox.SelectedItem = item;
+				break;
+			}
+		}
+	}
+
+	private void NewProfile_Click(object sender, RoutedEventArgs e)
+	{
+		var dlg = new CopyProfileDialog("New Profile") { Owner = this };
+		if (dlg.ShowDialog() != true) return;
+		string name = dlg.ProfileName!;
+		if (string.IsNullOrWhiteSpace(name)) return;
+
+		Directory.CreateDirectory(UserProfilesDir);
+		string safeName = string.Concat(name.Split(Path.GetInvalidFileNameChars()));
+		string destPath = Path.Combine(UserProfilesDir, safeName + ".json");
+
+		var profile = new Profile
+		{
+			Name = name,
+			IsReadOnly = false,
+			DefaultLinkRoots = new List<string>(),
+			DefaultTargetRoots = new List<string>(),
+			Links = new List<ProfileLinkEntry>()
+		};
+
+		var json = JsonSerializer.Serialize(profile, new JsonSerializerOptions { WriteIndented = true });
 		File.WriteAllText(destPath, json);
 
 		LoadProfiles();
