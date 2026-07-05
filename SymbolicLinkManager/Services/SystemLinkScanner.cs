@@ -38,18 +38,20 @@ public static class SystemLinkScanner
         return results;
     }
 
-    public static List<LinkPair> ScanDirectory(string dirPath)
+    public static List<LinkPair> ScanDirectory(string dirPath, IProgress<string>? progress = null)
     {
         var results = new List<LinkPair>();
-        ScanDirectoryRecursive(dirPath, results, depth: 0);
+        ScanDirectoryRecursive(dirPath, results, depth: 0, progress);
         return results;
     }
 
     private const int MaxDepth = 10;
 
-    private static void ScanDirectoryRecursive(string dirPath, List<LinkPair> results, int depth)
+    private static void ScanDirectoryRecursive(string dirPath, List<LinkPair> results, int depth, IProgress<string>? progress)
     {
         if (depth > MaxDepth) return;
+
+        progress?.Report(dirPath);
 
         IEnumerable<FileSystemInfo> entries;
         try
@@ -88,7 +90,7 @@ public static class SystemLinkScanner
             }
             else if (isDirectory)
             {
-                ScanDirectoryRecursive(entry.FullName, results, depth + 1);
+                ScanDirectoryRecursive(entry.FullName, results, depth + 1, progress);
             }
         }
     }

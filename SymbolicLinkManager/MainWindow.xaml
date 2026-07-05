@@ -126,6 +126,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Row 0: Toolbar -->
@@ -371,6 +372,26 @@
             </DataGrid.Columns>
 
         </DataGrid>
+
+        <!-- Row 3: Scan progress bar (visible only during Scan Links) -->
+        <Border x:Name="ScanProgressRow" Grid.Row="3" Grid.ColumnSpan="2"
+                Background="White" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0"
+                Padding="12,6" Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ProgressBar x:Name="ScanProgressBar" Grid.Column="0"
+                             IsIndeterminate="True" Height="6"
+                             Foreground="#0078D4" Background="#E0E0E0"
+                             BorderThickness="0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="ScanStatusText" Grid.Column="1"
+                           FontSize="11" Foreground="#555555"
+                           VerticalAlignment="Center" Margin="12,0,0,0"
+                           MaxWidth="400" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+        </Border>
 
     </Grid>
 </Window>

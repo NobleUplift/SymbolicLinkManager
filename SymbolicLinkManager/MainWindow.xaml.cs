@@ -1220,7 +1220,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		MessageBox.Show("Successfully refreshed links.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
 	}
 
-	private void ScanLinks_Click(object sender, RoutedEventArgs e)
+	private async void ScanLinks_Click(object sender, RoutedEventArgs e)
 	{
 		var dialog = new System.Windows.Forms.FolderBrowserDialog
 		{
@@ -1231,7 +1231,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
 			return;
 
-		var found = SystemLinkScanner.ScanDirectory(dialog.SelectedPath);
+		ScanLinksButton.IsEnabled = false;
+		RefreshLinksButton.IsEnabled = false;
+		ScanProgressRow.Visibility = Visibility.Visible;
+
+		var progress = new Progress<string>(path => ScanStatusText.Text = path);
+		var found = await Task.Run(() => SystemLinkScanner.ScanDirectory(dialog.SelectedPath, progress));
+
+		ScanProgressRow.Visibility = Visibility.Collapsed;
+		ScanStatusText.Text = string.Empty;
+		ScanLinksButton.IsEnabled = true;
+		RefreshLinksButton.IsEnabled = true;
 
 		int added = 0;
 		int skipped = 0;
