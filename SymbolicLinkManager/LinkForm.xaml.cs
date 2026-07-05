@@ -28,11 +28,7 @@ namespace SymbolicLinkManager
 		private static readonly string LinksJsonPath =
 			Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Links.json");
 
-		private readonly int SYMBOLIC_LINK_FLAG_FILE                      = 0;
-		private readonly int SYMBOLIC_LINK_FLAG_DIRECTORY                 = 1;
-		private readonly int SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE = 2;
-
-		public bool IsAdmin { get; set; }
+public bool IsAdmin { get; set; }
 
 		/**
 		// https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createsymboliclinka

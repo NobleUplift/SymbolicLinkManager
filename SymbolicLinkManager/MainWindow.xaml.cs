@@ -46,7 +46,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		}
 	}
 
-	public event PropertyChangedEventHandler PropertyChanged;
+	public event PropertyChangedEventHandler? PropertyChanged;
 
 	private void OnPropertyChanged(string propertyName)
 		=> PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
@@ -374,17 +374,22 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 	// ── Attrib helper ─────────────────────────────────────────────────────────
 
-	private void RunAttrib(string flags, string path)
+	private (int exitCode, string output, string error) RunAttrib(string flags, string path)
 	{
 		var psi = new ProcessStartInfo
 		{
 			FileName = "cmd.exe",
-			Arguments = $"/c ATTRIB {flags} \"{path}\"",
+			Arguments = $"/c ATTRIB {flags} \"{path}\" /L",
 			UseShellExecute = false,
-			CreateNoWindow = true
+			CreateNoWindow = true,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true
 		};
 		using var p = Process.Start(psi);
-		p?.WaitForExit();
+		string output = p.StandardOutput.ReadToEnd();
+		string error = p.StandardError.ReadToEnd();
+		p.WaitForExit();
+		return (p.ExitCode, output, error);
 	}
 
 	// ── Context menu ─────────────────────────────────────────────────────────
@@ -436,7 +441,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			menu.Items.Add(editItem);
 		}
 
-		if (linkExists && _activeProfile == null && _activeSystemTarget == null)
+		if (linkExists)
 		{
 			var deleteItem = new MenuItem { Header = "Delete Link" };
 			deleteItem.Click += DeleteLink_Click;
@@ -450,27 +455,34 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			menu.Items.Add(removeItem);
 		}
 
-		if (isHidden)
+		bool canShowHideSystem = _activeSystemTarget == null &&
+		                         (_activeProfile == null || !_activeProfile.IsReadOnly);
+
+		if (canShowHideSystem)
 		{
-			var showItem = new MenuItem { Header = "Show Link" };
-			showItem.Click += ShowLink_Click;
-			menu.Items.Add(showItem);
-		}
-		else
-		{
-			var hideItem = new MenuItem { Header = "Hide Link" };
-			hideItem.Click += HideLink_Click;
-			menu.Items.Add(hideItem);
+			if (isHidden)
+			{
+				var showItem = new MenuItem { Header = "Show Link" };
+				showItem.Click += ShowLink_Click;
+				menu.Items.Add(showItem);
+			}
+			else
+			{
+				var hideItem = new MenuItem { Header = "Hide Link" };
+				hideItem.Click += HideLink_Click;
+				menu.Items.Add(hideItem);
+			}
+
+			if (link.LinkAttribute == (int)LinkAttributeEnum.Hidden)
+			{
+				var sysItem = new MenuItem { Header = "System Link" };
+				sysItem.Click += SystemLink_Click;
+				menu.Items.Add(sysItem);
+			}
 		}
 
-		if (link.LinkAttribute == (int)LinkAttributeEnum.Hidden)
-		{
-			var sysItem = new MenuItem { Header = "System Link" };
-			sysItem.Click += SystemLink_Click;
-			menu.Items.Add(sysItem);
-		}
-
-		menu.Items.Add(new Separator());
+		if (menu.Items.Count > 0)
+			menu.Items.Add(new Separator());
 
 		var openLinkItem = new MenuItem { Header = "Open Link Parent" };
 		openLinkItem.Click += OpenLinkRoot_Click;
@@ -579,6 +591,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		}
 
 		string fullCmd = (isRecreate && linkPathExists) ? $"{deleteCmd} && {mklinkCmd}" : mklinkCmd;
+
+		string attribFlags = link.LinkAttribute switch
+		{
+			(int)LinkAttributeEnum.System => "+H +S",
+			(int)LinkAttributeEnum.Hidden => "+H",
+			_ => null
+		};
+		if (attribFlags != null)
+			fullCmd += $" && ATTRIB {attribFlags} \"{link.Link}\" /L";
+
 		var psi = new ProcessStartInfo
 		{
 			FileName = "cmd.exe",
@@ -710,12 +732,22 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		}
 
 		// Create the link
+		string linkAttribFlags = link.LinkAttribute switch
+		{
+			(int)LinkAttributeEnum.System => "+H +S",
+			(int)LinkAttributeEnum.Hidden => "+H",
+			_ => null
+		};
+		string linkCmd = linkAttribFlags != null
+			? $"{mklinkCmd} && ATTRIB {linkAttribFlags} \"{link.Link}\" /L"
+			: mklinkCmd;
+
 		string linkOutput, linkError;
 		int linkExitCode;
 		var psiLink = new ProcessStartInfo
 		{
 			FileName = "cmd.exe",
-			Arguments = $"/c {mklinkCmd}",
+			Arguments = $"/c {linkCmd}",
 			UseShellExecute = false,
 			CreateNoWindow = true,
 			RedirectStandardOutput = true,
@@ -740,7 +772,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		{
 			$"Move:  {moveCmd}",
 			!string.IsNullOrWhiteSpace(moveOutput) ? moveOutput.Trim() : null,
-			$"Link:  {mklinkCmd}",
+			$"Link:  {linkCmd}",
 			!string.IsNullOrWhiteSpace(linkOutput) ? linkOutput.Trim() : null,
 			!string.IsNullOrWhiteSpace(linkError)  ? linkError.Trim()  : null
 		}.Where(s => s != null));
@@ -754,9 +786,26 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	{
 		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null) return;
-		RunAttrib("-H -S", link.Link);
-		link.LinkAttribute = (int)LinkAttributeEnum.None;
-		if (_activeProfile == null) SaveLinksToJson();
+
+		if (_activeProfile == null)
+		{
+			string cmd = $"ATTRIB -H -S \"{link.Link}\" /L";
+			var (exitCode, output, error) = RunAttrib("-H -S", link.Link);
+			link.LinkAttribute = (int)LinkAttributeEnum.None;
+			SaveLinksToJson();
+			string combined = string.Join("\n", new[] { output, error }.Where(s => !string.IsNullOrWhiteSpace(s)));
+			string result = exitCode == 0 ? "Success" : $"Failed (exit code {exitCode})";
+			MessageBox.Show($"Command:\n{cmd}\n\n{result}\n{combined}".Trim(), "Show Link",
+				MessageBoxButton.OK, exitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Error);
+		}
+		else
+		{
+			int index = LinkPairs.IndexOf(link);
+			if (index >= 0) _activeProfile.Links[index].LinkAttribute = (int)LinkAttributeEnum.None;
+			link.LinkAttribute = (int)LinkAttributeEnum.None;
+			SaveActiveProfile();
+		}
+
 		LinkDataGrid.Items.Refresh();
 	}
 
@@ -764,9 +813,26 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	{
 		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null) return;
-		RunAttrib("+H", link.Link);
-		link.LinkAttribute = (int)LinkAttributeEnum.Hidden;
-		if (_activeProfile == null) SaveLinksToJson();
+
+		if (_activeProfile == null)
+		{
+			string cmd = $"ATTRIB +H \"{link.Link}\" /L";
+			var (exitCode, output, error) = RunAttrib("+H", link.Link);
+			link.LinkAttribute = (int)LinkAttributeEnum.Hidden;
+			SaveLinksToJson();
+			string combined = string.Join("\n", new[] { output, error }.Where(s => !string.IsNullOrWhiteSpace(s)));
+			string result = exitCode == 0 ? "Success" : $"Failed (exit code {exitCode})";
+			MessageBox.Show($"Command:\n{cmd}\n\n{result}\n{combined}".Trim(), "Hide Link",
+				MessageBoxButton.OK, exitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Error);
+		}
+		else
+		{
+			int index = LinkPairs.IndexOf(link);
+			if (index >= 0) _activeProfile.Links[index].LinkAttribute = (int)LinkAttributeEnum.Hidden;
+			link.LinkAttribute = (int)LinkAttributeEnum.Hidden;
+			SaveActiveProfile();
+		}
+
 		LinkDataGrid.Items.Refresh();
 	}
 
@@ -774,9 +840,26 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	{
 		var link = LinkDataGrid.SelectedItem as LinkPair;
 		if (link == null) return;
-		RunAttrib("+H +S", link.Link);
-		link.LinkAttribute = (int)LinkAttributeEnum.System;
-		if (_activeProfile == null) SaveLinksToJson();
+
+		if (_activeProfile == null)
+		{
+			string cmd = $"ATTRIB +H +S \"{link.Link}\" /L";
+			var (exitCode, output, error) = RunAttrib("+H +S", link.Link);
+			link.LinkAttribute = (int)LinkAttributeEnum.System;
+			SaveLinksToJson();
+			string combined = string.Join("\n", new[] { output, error }.Where(s => !string.IsNullOrWhiteSpace(s)));
+			string result = exitCode == 0 ? "Success" : $"Failed (exit code {exitCode})";
+			MessageBox.Show($"Command:\n{cmd}\n\n{result}\n{combined}".Trim(), "System Link",
+				MessageBoxButton.OK, exitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Error);
+		}
+		else
+		{
+			int index = LinkPairs.IndexOf(link);
+			if (index >= 0) _activeProfile.Links[index].LinkAttribute = (int)LinkAttributeEnum.System;
+			link.LinkAttribute = (int)LinkAttributeEnum.System;
+			SaveActiveProfile();
+		}
+
 		LinkDataGrid.Items.Refresh();
 	}
 
@@ -813,8 +896,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 		if (p.ExitCode == 0)
 		{
-			LinkPairs.Remove(link);
-			SaveLinksToJson();
+			if (_activeProfile == null && _activeSystemTarget == null)
+			{
+				LinkPairs.Remove(link);
+				SaveLinksToJson();
+			}
+			else
+			{
+				link.Validate();
+				LinkDataGrid.Items.Refresh();
+			}
 		}
 		else
 		{

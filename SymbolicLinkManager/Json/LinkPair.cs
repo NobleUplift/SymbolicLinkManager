@@ -33,7 +33,7 @@ namespace SymbolicLinkManager.Json
 
 	public class LinkPair : INotifyPropertyChanged
 	{
-		public event PropertyChangedEventHandler PropertyChanged;
+		public event PropertyChangedEventHandler? PropertyChanged;
 
 		private void Notify(string name) =>
 			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
@@ -164,11 +164,22 @@ namespace SymbolicLinkManager.Json
 				return;
 			}
 
-			// Check whether the reparse point resolves (target exists)
+			// Check whether the reparse point resolves (target exists).
+			// Directory.Exists(Link) returns true even for broken junctions because
+			// GetFileAttributesW returns the junction's own attributes without following
+			// it. Resolve the stored target path and check that path directly instead.
 			bool resolves;
 			try
 			{
-				resolves = isDirectory ? Directory.Exists(Link) : File.Exists(Link);
+				if (isDirectory)
+				{
+					var linkTarget = new DirectoryInfo(Link).ResolveLinkTarget(returnFinalTarget: false);
+					resolves = linkTarget != null && Directory.Exists(linkTarget.FullName);
+				}
+				else
+				{
+					resolves = File.Exists(Link);
+				}
 			}
 			catch (UnauthorizedAccessException) { throw; }
 			catch { resolves = false; }
@@ -199,7 +210,12 @@ namespace SymbolicLinkManager.Json
 			}
 
 			LinkValidity = (int)LinkValidityEnum.Valid;
-			LinkStatusMessage = null;
+			LinkStatusMessage = LinkAttribute switch
+			{
+				(int)LinkAttributeEnum.Hidden => "Link exists and is hidden.",
+				(int)LinkAttributeEnum.System => "Link exists as a system link.",
+				_ => "Link exists and is shown."
+			};
 		}
 
 		private void ValidateHardLink()
@@ -216,7 +232,12 @@ namespace SymbolicLinkManager.Json
 				else
 				{
 					LinkValidity = (int)LinkValidityEnum.Valid;
-					LinkStatusMessage = null;
+					LinkStatusMessage = LinkAttribute switch
+					{
+						(int)LinkAttributeEnum.Hidden => "Link exists and is hidden.",
+						(int)LinkAttributeEnum.System => "Link exists as a system link.",
+						_ => "Link exists and is shown."
+					};
 				}
 			}
 			catch (UnauthorizedAccessException) { throw; }
@@ -268,7 +289,7 @@ namespace SymbolicLinkManager.Json
 			}
 
 			TargetValidity = (int)LinkValidityEnum.Valid;
-			TargetStatusMessage = null;
+			TargetStatusMessage = isDirectory ? "Target is a folder." : "Target is a file.";
 		}
 
 		private static string NormalizePath(string path)

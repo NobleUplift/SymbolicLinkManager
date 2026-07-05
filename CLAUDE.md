@@ -78,11 +78,13 @@ These terms have distinct meanings and must not be conflated in UI labels or cod
 - **Add Link**: Adds a link entry to a profile without creating anything on the filesystem.
 - **Remove Link**: Removes a link entry from a profile.
 - **Create Link**: Creates a link on the filesystem (runs `mklink`).
-- **Delete Link**: Deletes a link from the filesystem (runs `del` or `rd`). Only valid in `< All Links >` view — never in System, Default, or User profile views, which are read-only with respect to filesystem operations initiated from the list.
+- **Delete Link**: Deletes a link from the filesystem (runs `del` or `rd`). Available in all views when the link exists. In `< All Links >` the entry is also removed from `Links.json`; in profile views the entry stays and revalidates to Missing so the user can recreate it.
 
 ### Link operations
 
 All link creation/modification is done by spawning `cmd.exe /c <command>`. The generated commands use `mklink`, `mklink /D`, `mklink /H`, `mklink /J`, and `ATTRIB +H`/`+S`. Reparse points are detected via `FileAttributes.ReparsePoint`.
+
+**ATTRIB must always include `/L`** when operating on a symlink or junction path. Without `/L`, `ATTRIB` follows the reparse point and sets attributes on the *target* instead of the link itself. Every `ATTRIB` call in this codebase uses `RunAttrib()` in `MainWindow.xaml.cs`, which appends `/L` automatically — do not bypass it or strip the flag.
 
 ### File safety invariant — never delete user files
 
