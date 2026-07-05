@@ -39,33 +39,71 @@ All user data lives in a `SymbolicLinkManager/` subdirectory next to the exe:
 ```
 SymbolicLinkManager.exe
 SymbolicLinkManager/
-  Links.json                  ← user's link list; created on first save
-  SystemProfiles/             ← shown as "Windows System" group in the ComboBox
-    OneDriveRedirects.json    ← Profile format (link entries)
-    ShellFolderJunctions.json ← SystemLinkTarget format (scan-only)
-  DefaultProfiles/            ← shown as "Built-in" group in the ComboBox
-    CrossDrive_AppDataLocal.json
-    CrossDrive_AppDataRoaming.json
-    CrossDrive_AppDataRoamingAsLinuxHome.json
-    CrossDrive_ProgramData.json
-    CrossDrive_PublicFolders.json
-    CrossDrive_UserProfile.json
-    DeclutterGames_Documents.json
+  Links.json                                       ← user's link list; created on first save
+  SystemProfiles/                                  ← shown as "Windows System" group in the ComboBox
+    OneDriveRedirects.json                         ← Profile format (link entries)
+    ShellFolderJunctions.json                      ← SystemLinkTarget format (scan-only)
+  DefaultProfiles/                                 ← shown as "Built-in" group in the ComboBox
+    CrossDriveRelocation_APPDATA.json
+    CrossDriveRelocation_LOCALAPPDATA.json
+    CrossDriveRelocation_ProgramData.json
+    CrossDriveRelocation_PUBLIC.json
+    CrossDriveRelocation_USERPROFILE.json
+    CrossDriveRelocation_USERPROFILEAsLinuxHome.json
     DeclutterGames_UserProfile.json
-  UserProfiles/               ← shown as "My Profiles" group; created at runtime
+    DeclutterGames_USERPROFILEDocuments.json
+  UserProfiles/                                    ← shown as "My Profiles" group; created at runtime
     <user-saved copies>
 ```
 
-### DefaultProfiles naming convention
+### Profile naming rules
 
-Built-in profile filenames follow the pattern **`<Category>_<LinkParentDirectory>.json`**:
+These rules apply to both built-in profiles (`DefaultProfiles/`) and user-created profiles (`UserProfiles/`). The `NewProfileDialog` auto-generates both the display name and the filename from the Category, Link Root, and Target Root fields using the rules below.
 
-- **Category** describes the operation family: `CrossDrive`, `DeclutterGames`, etc.
-- **LinkParentDirectory** is the Windows folder that serves as the link root: `AppDataRoaming`, `UserProfile`, `Documents`, etc.
+#### Filename format
 
-Examples: `CrossDrive_AppDataRoaming.json`, `DeclutterGames_Documents.json`. The filename controls sort order in the Built-in group (files load alphabetically by filename, not by the `Name` field in JSON). Keep names within a category consistently prefixed so they group together.
+```
+<Category>_<LinkVar>[_<TargetVar>].json
+```
 
-The `Name` field inside the JSON is the human-readable label shown in the UI and may be more descriptive (e.g. `"Cross-Drive Relocation: AppData\Roaming"`).
+- **Category** — alphanumeric characters only; spaces and special characters are stripped. Describes the operation family: `CrossDriveRelocation`, `DeclutterGames`, etc.
+- **LinkVar** — alphanumeric extraction of the link root value (see *ID extraction* below).
+- **TargetVar** — only appended when the target root's env var name **differs** from the link root's env var name (see *same-vs-different var* rule below).
+
+**ID extraction** (`StripSpecialChars` in `NewProfileDialog.xaml.cs`): all non-alphanumeric characters are removed from the raw string:
+- `%APPDATA%` → `APPDATA`
+- `%LOCALAPPDATA%` → `LOCALAPPDATA`
+- `%USERPROFILE%` → `USERPROFILE`
+- `%ProgramData%` → `ProgramData`
+- `Saved Games` → `SavedGames`
+- `%`, `:`, `=`, `-`, spaces — all stripped
+
+**Same-vs-different var rule**: the env var *name* is extracted by stripping `%` delimiters and discarding any `:old=new` substitution suffix:
+- `%LOCALAPPDATA%` → base name `LOCALAPPDATA`
+- `%LOCALAPPDATA:C=D%` → base name `LOCALAPPDATA` (substitution ignored)
+- `%APPDATA%` → base name `APPDATA`
+
+If `EnvVarName(linkRoot) == EnvVarName(targetRoot)` (case-insensitive) → **single suffix**:
+`%LOCALAPPDATA%` → `%LOCALAPPDATA:C=D%` gives `CrossDriveRelocation_LOCALAPPDATA.json`
+
+If `EnvVarName(linkRoot) != EnvVarName(targetRoot)` → **dual suffix** (`_<LinkVar>_<TargetVar>`):
+`%LOCALAPPDATA%` → `%APPDATA%` gives `CrossDriveRelocation_LOCALAPPDATA_APPDATA.json`
+
+#### Display name format (`Name` field in JSON)
+
+```
+<Category>: <LinkRoot>                      (same env var)
+<Category>: <LinkRoot> to <TargetRoot>      (different env vars)
+```
+
+- `%LOCALAPPDATA%` → `%LOCALAPPDATA:C=D%` → `"Cross-Drive Relocation: %LOCALAPPDATA%"`
+- `%LOCALAPPDATA%` → `%APPDATA%` → `"Cross-Drive Relocation: %LOCALAPPDATA% to %APPDATA%"`
+
+The display name uses the raw root strings (including `%` and substitutions), not the stripped ID form.
+
+#### Sort order
+
+The filename controls sort order in the Built-in group (files load alphabetically by filename, not by the `Name` field in JSON). Keep names within a category consistently prefixed so they group together.
 
 `SystemProfiles/` and `DefaultProfiles/` use `CopyToOutputDirectory Always` — every build overwrites them. `UserProfiles/` and `Links.json` have no copy rule and are never touched by the build.
 
