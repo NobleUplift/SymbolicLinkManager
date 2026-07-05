@@ -1,6 +1,7 @@
 ## Claude exclusions
-.claude
+.claude/*
 !.claude/plans
+!.claude/plans/**
 !.claude/settings.json
 
 ## Personal Data
