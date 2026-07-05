@@ -255,9 +255,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			AddLinkButton.Visibility = profile.IsReadOnly ? Visibility.Collapsed : Visibility.Visible;
 			DeleteProfileButton.Visibility = profile.IsReadOnly ? Visibility.Collapsed : Visibility.Visible;
 			ScanLinksButton.Visibility = Visibility.Collapsed;
-			CopyProfileButton.Visibility = filePath.StartsWith(DefaultProfilesDir, StringComparison.OrdinalIgnoreCase)
-				? Visibility.Visible : Visibility.Collapsed;
+			bool isBuiltIn = filePath.StartsWith(DefaultProfilesDir, StringComparison.OrdinalIgnoreCase);
+			CopyProfileButton.Visibility = isBuiltIn ? Visibility.Visible : Visibility.Collapsed;
 			NewProfileButton.Visibility = Visibility.Collapsed;
+			LinkRootComboBox.IsEditable = !isBuiltIn;
+			TargetRootComboBox.IsEditable = !isBuiltIn;
 
 			_suppressRootEvents = true;
 			LinkRootComboBox.ItemsSource = profile.DefaultLinkRoots;
@@ -737,7 +739,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 		// Move: robocopy for directories (handles cross-drive), move /Y for files
 		string moveCmd = isDirectory
-			? $"robocopy \"{link.Link}\" \"{link.Target}\" /E /MOVE /COPY:DATSO /NP /NFL /NDL /NJS /NJH"
+			? $"robocopy \"{link.Link}\" \"{link.Target}\" /E /MOVE /COPYALL /NP /NFL /NDL /NJS /NJH"
 			: $"move /Y \"{link.Link}\" \"{link.Target}\"";
 
 		string moveOutput, moveError;

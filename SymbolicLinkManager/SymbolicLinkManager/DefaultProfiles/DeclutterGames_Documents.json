@@ -6,8 +6,8 @@
     "%USERPROFILE%\\Documents"
   ],
   "DefaultTargetRoots": [
-    "%USERPROFILE:C=D%\\Saved Games",
-    "%USERPROFILE%\\Saved Games"
+    "%USERPROFILE%\\Saved Games",
+    "%USERPROFILE:C=D%\\Saved Games"
   ],
   "Links": [
     { "RelativeLinkPath": "Amnesia",                     "RelativeTargetPath": "Amnesia",                     "LinkType": 4, "LinkAttribute": 1 },

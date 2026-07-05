@@ -1,11 +1,10 @@
 {
-  "Name": "Declutter User Profile Root",
+  "Name": "Declutter User Profile of Games",
   "IsReadOnly": true,
   "DefaultLinkRoots": [
     "%USERPROFILE%"
   ],
   "DefaultTargetRoots": [
-    "%USERPROFILE:C=D%\\Saved Games",
     "%USERPROFILE%\\Saved Games"
   ],
   "Links": [

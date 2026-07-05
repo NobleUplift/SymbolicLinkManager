@@ -44,12 +44,28 @@ SymbolicLinkManager/
     OneDriveRedirects.json    ← Profile format (link entries)
     ShellFolderJunctions.json ← SystemLinkTarget format (scan-only)
   DefaultProfiles/            ← shown as "Built-in" group in the ComboBox
-    CrossDriveRelocation.json
-    DeclutterDocuments.json
-    DeclutterUserProfile.json
+    CrossDrive_AppDataLocal.json
+    CrossDrive_AppDataRoaming.json
+    CrossDrive_AppDataRoamingAsLinuxHome.json
+    CrossDrive_ProgramData.json
+    CrossDrive_PublicFolders.json
+    CrossDrive_UserProfile.json
+    DeclutterGames_Documents.json
+    DeclutterGames_UserProfile.json
   UserProfiles/               ← shown as "My Profiles" group; created at runtime
     <user-saved copies>
 ```
+
+### DefaultProfiles naming convention
+
+Built-in profile filenames follow the pattern **`<Category>_<LinkParentDirectory>.json`**:
+
+- **Category** describes the operation family: `CrossDrive`, `DeclutterGames`, etc.
+- **LinkParentDirectory** is the Windows folder that serves as the link root: `AppDataRoaming`, `UserProfile`, `Documents`, etc.
+
+Examples: `CrossDrive_AppDataRoaming.json`, `DeclutterGames_Documents.json`. The filename controls sort order in the Built-in group (files load alphabetically by filename, not by the `Name` field in JSON). Keep names within a category consistently prefixed so they group together.
+
+The `Name` field inside the JSON is the human-readable label shown in the UI and may be more descriptive (e.g. `"Cross-Drive Relocation: AppData\Roaming"`).
 
 `SystemProfiles/` and `DefaultProfiles/` use `CopyToOutputDirectory Always` — every build overwrites them. `UserProfiles/` and `Links.json` have no copy rule and are never touched by the build.
 

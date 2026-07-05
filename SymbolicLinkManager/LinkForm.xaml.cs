@@ -284,7 +284,7 @@ public bool IsAdmin { get; set; }
 						if (!string.IsNullOrEmpty(targetParent))
 							Directory.CreateDirectory(targetParent);
 
-						string robocopyCmd = $"robocopy \"{Link.Link}\" \"{Link.Target}\" /E /MOVE /COPY:DATSO /NP /NFL /NDL /NJS /NJH";
+						string robocopyCmd = $"robocopy \"{Link.Link}\" \"{Link.Target}\" /E /MOVE /COPYALL /NP /NFL /NDL /NJS /NJH";
 						var psiRobo = new ProcessStartInfo { FileName = "cmd.exe", Arguments = $"/c {robocopyCmd}", UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
 						int roboExit;
 						using (var pRobo = Process.Start(psiRobo))
