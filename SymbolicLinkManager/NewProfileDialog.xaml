@@ -90,6 +90,15 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
 
+        <Style x:Key="ModernTextBox" TargetType="TextBox">
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="BorderBrush" Value="#ABADB3"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
     </Window.Resources>
 
     <Border Background="White" Padding="24">
@@ -101,23 +110,27 @@
                       SelectionChanged="CategoryComboBox_SelectionChanged"
                       KeyUp="CategoryComboBox_KeyUp"/>
 
-            <TextBlock Style="{StaticResource SectionHeader}" Text="LINK PARENT DIRECTORY"/>
-            <ComboBox x:Name="LinkParentDirComboBox" Style="{StaticResource ModernComboBox}"
+            <TextBlock Style="{StaticResource SectionHeader}" Text="LINK ROOT"/>
+            <ComboBox x:Name="LinkRootComboBox" Style="{StaticResource ModernComboBox}"
                       Margin="0,0,0,16"
-                      SelectionChanged="LinkParentDirComboBox_SelectionChanged"
-                      KeyUp="LinkParentDirComboBox_KeyUp"/>
+                      SelectionChanged="LinkRootComboBox_SelectionChanged"
+                      KeyUp="LinkRootComboBox_KeyUp"/>
 
-            <TextBlock Style="{StaticResource SectionHeader}" Text="NAME PREVIEW"/>
-            <TextBlock x:Name="NamePreview"
-                       FontSize="13" FontFamily="Segoe UI"
-                       Foreground="#888888" Margin="0,0,0,16"
-                       TextWrapping="Wrap"/>
+            <TextBlock Style="{StaticResource SectionHeader}" Text="TARGET ROOT"/>
+            <ComboBox x:Name="TargetRootComboBox" Style="{StaticResource ModernComboBox}"
+                      Margin="0,0,0,16"
+                      SelectionChanged="TargetRootComboBox_SelectionChanged"
+                      KeyUp="TargetRootComboBox_KeyUp"/>
 
-            <TextBlock Style="{StaticResource SectionHeader}" Text="FILENAME PREVIEW"/>
-            <TextBlock x:Name="FilenamePreview"
-                       FontSize="13" FontFamily="Segoe UI"
-                       Foreground="#888888" Margin="0,0,0,24"
-                       TextWrapping="Wrap"/>
+            <TextBlock Style="{StaticResource SectionHeader}" Text="NAME"/>
+            <TextBox x:Name="NameTextBox" Style="{StaticResource ModernTextBox}"
+                     Margin="0,0,0,16"
+                     TextChanged="NameTextBox_TextChanged"/>
+
+            <TextBlock Style="{StaticResource SectionHeader}" Text="FILENAME"/>
+            <TextBox x:Name="FilenameTextBox" Style="{StaticResource ModernTextBox}"
+                     Margin="0,0,0,24"
+                     TextChanged="FilenameTextBox_TextChanged"/>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Cancel" Style="{StaticResource OutlineButton}"

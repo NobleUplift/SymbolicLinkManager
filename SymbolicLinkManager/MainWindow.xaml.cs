@@ -364,21 +364,29 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	private static string StripSpecialChars(string s) =>
 		new string(s.Where(char.IsLetterOrDigit).ToArray());
 
-	private (List<string> categories, List<string> dirs) GetProfileParts()
+	private (List<string> categories, List<string> linkRoots, List<string> targetRoots) GetProfileParts()
 	{
 		var cats = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-		var dirs = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+		var linkRoots = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+		var targetRoots = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (var name in _profileNameById.Values)
 		{
 			int idx = name.IndexOf(": ", StringComparison.Ordinal);
 			if (idx > 0 && idx < name.Length - 2)
 			{
-				// Display values keep spaces/hyphens; only illegal filesystem chars are stripped
 				cats.Add(StripWindowsIllegalChars(name[..idx].Trim()));
-				dirs.Add(StripWindowsIllegalChars(name[(idx + 2)..].Trim()));
+				linkRoots.Add(StripWindowsIllegalChars(name[(idx + 2)..].Trim()));
 			}
 		}
-		return (cats.ToList(), dirs.ToList());
+		foreach (ComboBoxItem item in FiltersComboBox.Items)
+		{
+			if (item.Tag is (Profile profile, string _))
+			{
+				foreach (var r in profile.DefaultTargetRoots)
+					if (!string.IsNullOrWhiteSpace(r)) targetRoots.Add(r);
+			}
+		}
+		return (cats.ToList(), linkRoots.ToList(), targetRoots.ToList());
 	}
 
 	private void SaveActiveProfile()
@@ -1105,18 +1113,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 	private void NewProfile_Click(object sender, RoutedEventArgs e)
 	{
-		var (categories, linkParentDirs) = GetProfileParts();
-		var dlg = new NewProfileDialog(categories, linkParentDirs) { Owner = this };
+		var (categories, linkRoots, targetRoots) = GetProfileParts();
+		var dlg = new NewProfileDialog(categories, linkRoots, targetRoots) { Owner = this };
 		if (dlg.ShowDialog() != true) return;
 
-		string category = dlg.Category.Trim();
-		string dir = dlg.LinkParentDirectory.Trim();
-		if (string.IsNullOrEmpty(category) || string.IsNullOrEmpty(dir)) return;
+		string linkRoot = dlg.LinkRoot.Trim();
+		string targetRoot = dlg.TargetRoot.Trim();
+		string name = dlg.ProfileName.Trim();
+		string rawFileName = dlg.FileName.Trim();
+		string fileName = rawFileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+			? rawFileName : rawFileName + ".json";
+		if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(fileName)) return;
 
-		string catId = StripSpecialChars(category);
-		string dirId = StripSpecialChars(dir);
-		string fileName = $"{catId}_{dirId}.json";
-		string name = $"{category}: {dir}";
 		Directory.CreateDirectory(UserProfilesDir);
 		string destPath = Path.Combine(UserProfilesDir, fileName);
 
@@ -1124,8 +1132,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		{
 			Name = name,
 			IsReadOnly = false,
-			DefaultLinkRoots = new List<string>(),
-			DefaultTargetRoots = new List<string>(),
+			DefaultLinkRoots = new List<string> { linkRoot },
+			DefaultTargetRoots = new List<string> { targetRoot },
 			Links = new List<ProfileLinkEntry>()
 		};
 
