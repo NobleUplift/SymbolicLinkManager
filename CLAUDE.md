@@ -94,6 +94,30 @@ All link creation/modification is done by spawning `cmd.exe /c <command>`. The g
 
 Never add `/S` to `rd` and never use `del /F /S` or equivalent recursive deletes anywhere in Recreate or Delete logic.
 
+## Toolbar Button Styles
+
+Two button styles exist in the toolbar (`MainWindow.xaml`):
+
+- **`AccentButton`** (blue `#0078D4`) — any button whose primary purpose writes to a JSON file. Currently: Copy Profile, Create Link, Create All Links, Add Link, Scan Links.
+- **`DangerButton`** (red `#C42B1C`) — destructive actions that cannot be undone. Currently: Delete Profile.
+- **`OutlineButton`** (gray border) — read-only and secondary actions. Currently: Reload Profiles, Refresh Links.
+
+The dividing line is whether the button's main job is to persist data. Side-effect writes (e.g. Refresh Links saving Links.json as part of re-validation) do not qualify.
+
+### Copy Profile button visibility rules
+
+The "Copy Profile" button (`CopyProfileButton`) is only shown for **Built-in profiles** (files from `DefaultProfilesDir`). It is hidden in all other views:
+
+| View | Button |
+|---|---|
+| `< All Links >` | Hidden — auto-saves |
+| Built-in profile (`DefaultProfiles/`) | **Visible** — copies to `UserProfiles/` |
+| User profile (`UserProfiles/`) | Hidden — auto-saves |
+| System profile (`SystemProfiles/` as Profile) | Hidden — reference only, cannot be copied |
+| System scan target (`SystemLinkTarget`) | Hidden |
+
+Visibility is set in `FiltersComboBox_SelectionChanged` using `filePath.StartsWith(DefaultProfilesDir, ...)` to distinguish built-in from system profiles (both have `IsReadOnly = true`, so `IsReadOnly` alone is not sufficient).
+
 ## Status Colors
 
 Link and Target cells are colored based on `LinkValidityEnum`. Values map to integers used in XAML `DataTrigger`s.

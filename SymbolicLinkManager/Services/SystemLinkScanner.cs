@@ -37,4 +37,59 @@ public static class SystemLinkScanner
         }
         return results;
     }
+
+    public static List<LinkPair> ScanDirectory(string dirPath)
+    {
+        var results = new List<LinkPair>();
+        ScanDirectoryRecursive(dirPath, results, depth: 0);
+        return results;
+    }
+
+    private const int MaxDepth = 10;
+
+    private static void ScanDirectoryRecursive(string dirPath, List<LinkPair> results, int depth)
+    {
+        if (depth > MaxDepth) return;
+
+        IEnumerable<FileSystemInfo> entries;
+        try
+        {
+            entries = new DirectoryInfo(dirPath)
+                .EnumerateFileSystemInfos("*", SearchOption.TopDirectoryOnly);
+        }
+        catch { return; }
+
+        foreach (var entry in entries)
+        {
+            bool isReparsePoint = (entry.Attributes & FileAttributes.ReparsePoint) != 0;
+            bool isDirectory    = (entry.Attributes & FileAttributes.Directory)    != 0;
+
+            if (isReparsePoint)
+            {
+                try
+                {
+                    string? linkTarget = isDirectory
+                        ? new DirectoryInfo(entry.FullName).ResolveLinkTarget(false)?.FullName
+                        : new FileInfo(entry.FullName).ResolveLinkTarget(false)?.FullName;
+
+                    if (linkTarget == null) continue;
+
+                    var pair = new LinkPair
+                    {
+                        Link          = entry.FullName,
+                        Target        = linkTarget,
+                        LinkType      = isDirectory ? (int)LinkTypeEnum.Junction : (int)LinkTypeEnum.File,
+                        LinkAttribute = (int)LinkAttributeEnum.None
+                    };
+                    pair.Validate();
+                    results.Add(pair);
+                }
+                catch { }
+            }
+            else if (isDirectory)
+            {
+                ScanDirectoryRecursive(entry.FullName, results, depth + 1);
+            }
+        }
+    }
 }

@@ -254,6 +254,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			CreateAllLinksButton.Visibility = Visibility.Visible;
 			AddLinkButton.Visibility = profile.IsReadOnly ? Visibility.Collapsed : Visibility.Visible;
 			DeleteProfileButton.Visibility = profile.IsReadOnly ? Visibility.Collapsed : Visibility.Visible;
+			ScanLinksButton.Visibility = Visibility.Collapsed;
+			CopyProfileButton.Visibility = filePath.StartsWith(DefaultProfilesDir, StringComparison.OrdinalIgnoreCase)
+				? Visibility.Visible : Visibility.Collapsed;
 
 			_suppressRootEvents = true;
 			LinkRootComboBox.ItemsSource = profile.DefaultLinkRoots;
@@ -275,6 +278,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			CreateAllLinksButton.Visibility = Visibility.Collapsed;
 			AddLinkButton.Visibility = Visibility.Collapsed;
 			DeleteProfileButton.Visibility = Visibility.Collapsed;
+			ScanLinksButton.Visibility = Visibility.Collapsed;
+			CopyProfileButton.Visibility = Visibility.Collapsed;
 
 			LinkPairs.Clear();
 			foreach (var pair in SystemLinkScanner.Scan(systemTarget))
@@ -292,6 +297,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			CreateAllLinksButton.Visibility = Visibility.Collapsed;
 			AddLinkButton.Visibility = Visibility.Collapsed;
 			DeleteProfileButton.Visibility = Visibility.Collapsed;
+			ScanLinksButton.Visibility = Visibility.Visible;
+			CopyProfileButton.Visibility = Visibility.Collapsed;
 
 			LinkPairs.Clear();
 			LoadLinksFromJson();
@@ -988,58 +995,45 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 	// ── Toolbar buttons ───────────────────────────────────────────────────────
 
-	private void SaveProfile_Click(object sender, RoutedEventArgs e)
+	private void CopyProfile_Click(object sender, RoutedEventArgs e)
 	{
-		if (_activeProfile == null)
+		if (_activeProfile == null) return;
+
+		string? name = InputDialog.Show(
+			"Enter a name for your copy of this profile:", "Copy Profile", _activeProfile.Name);
+		if (string.IsNullOrWhiteSpace(name)) return;
+
+		Directory.CreateDirectory(UserProfilesDir);
+		string safeName = string.Concat(name.Split(Path.GetInvalidFileNameChars()));
+		string destPath = Path.Combine(UserProfilesDir, safeName + ".json");
+
+		var copy = new Profile
 		{
-			MessageBox.Show("Select a profile first.", "Save Profile", MessageBoxButton.OK, MessageBoxImage.Information);
-			return;
-		}
+			Name = name,
+			IsReadOnly = false,
+			DefaultLinkRoots = new List<string>(_activeProfile.DefaultLinkRoots),
+			DefaultTargetRoots = new List<string>(_activeProfile.DefaultTargetRoots),
+			Links = _activeProfile.Links.Select(l => new ProfileLinkEntry
+			{
+				RelativeLinkPath = l.RelativeLinkPath,
+				RelativeTargetPath = l.RelativeTargetPath,
+				LinkType = l.LinkType,
+				LinkAttribute = l.LinkAttribute
+			}).ToList()
+		};
 
-		if (_activeProfile.IsReadOnly)
+		var json = JsonSerializer.Serialize(copy, new JsonSerializerOptions { WriteIndented = true });
+		File.WriteAllText(destPath, json);
+
+		LoadProfiles();
+
+		foreach (ComboBoxItem item in FiltersComboBox.Items)
 		{
-			string? name = InputDialog.Show(
-				"Enter a name for your copy of this profile:", "Save Profile As", _activeProfile.Name);
-			if (string.IsNullOrWhiteSpace(name)) return;
-
-			Directory.CreateDirectory(UserProfilesDir);
-			string safeName = string.Concat(name.Split(Path.GetInvalidFileNameChars()));
-			string destPath = Path.Combine(UserProfilesDir, safeName + ".json");
-
-			var copy = new Profile
+			if (item.Tag is (Profile p, string _) && p.Name == name)
 			{
-				Name = name,
-				IsReadOnly = false,
-				DefaultLinkRoots = new List<string>(_activeProfile.DefaultLinkRoots),
-				DefaultTargetRoots = new List<string>(_activeProfile.DefaultTargetRoots),
-				Links = _activeProfile.Links.Select(l => new ProfileLinkEntry
-				{
-					RelativeLinkPath = l.RelativeLinkPath,
-					RelativeTargetPath = l.RelativeTargetPath,
-					LinkType = l.LinkType,
-					LinkAttribute = l.LinkAttribute
-				}).ToList()
-			};
-
-			var json = JsonSerializer.Serialize(copy, new JsonSerializerOptions { WriteIndented = true });
-			File.WriteAllText(destPath, json);
-
-			LoadProfiles();
-
-			// Select the newly saved profile
-			foreach (ComboBoxItem item in FiltersComboBox.Items)
-			{
-				if (item.Tag is (Profile p, string _) && p.Name == name)
-				{
-					FiltersComboBox.SelectedItem = item;
-					break;
-				}
+				FiltersComboBox.SelectedItem = item;
+				break;
 			}
-		}
-		else
-		{
-			SaveActiveProfile();
-			MessageBox.Show("Profile saved.", "Save Profile", MessageBoxButton.OK, MessageBoxImage.Information);
 		}
 	}
 
@@ -1048,7 +1042,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		// Profiles are loaded automatically at startup from the Profiles/ and UserProfiles/ dirs.
 		// This button reloads them in case files were added externally.
 		LoadProfiles();
-		MessageBox.Show("Profiles reloaded.", "Load Profile", MessageBoxButton.OK, MessageBoxImage.Information);
+		MessageBox.Show("Profiles reloaded.", "Reload Profiles", MessageBoxButton.OK, MessageBoxImage.Information);
 	}
 
 	private void DeleteProfile_Click(object sender, RoutedEventArgs e)
@@ -1107,9 +1101,51 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		if (_activeProfile == null) SaveLinksToJson();
 	}
 
-	private void ScanLinks_Click(object sender, RoutedEventArgs e)
+	private void RefreshLinks_Click(object sender, RoutedEventArgs e)
 	{
 		ScanAllLinks();
-		MessageBox.Show("Successfully scanned links.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+		MessageBox.Show("Successfully refreshed links.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+	}
+
+	private void ScanLinks_Click(object sender, RoutedEventArgs e)
+	{
+		var dialog = new System.Windows.Forms.FolderBrowserDialog
+		{
+			Description = "Select a folder to scan for existing symbolic links and junctions",
+			UseDescriptionForTitle = true
+		};
+
+		if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+			return;
+
+		var found = SystemLinkScanner.ScanDirectory(dialog.SelectedPath);
+
+		int added = 0;
+		int skipped = 0;
+
+		foreach (var pair in found)
+		{
+			bool alreadyExists = LinkPairs.Any(
+				lp => lp.Link.Equals(pair.Link, StringComparison.OrdinalIgnoreCase));
+
+			if (alreadyExists)
+			{
+				skipped++;
+			}
+			else
+			{
+				LinkPairs.Add(pair);
+				AppendLinkToJson(pair);
+				added++;
+			}
+		}
+
+		LinkDataGrid.Items.Refresh();
+		LinkDataGrid.UnselectAll();
+
+		MessageBox.Show(
+			$"Found {found.Count} link{(found.Count == 1 ? "" : "s")}. " +
+			$"Added {added} new, {skipped} already in list.",
+			"Scan Complete", MessageBoxButton.OK, MessageBoxImage.Information);
 	}
 }

@@ -45,6 +45,39 @@
             </Setter>
         </Style>
 
+        <!-- Danger (destructive) button -->
+        <Style x:Key="DangerButton" TargetType="Button">
+            <Setter Property="Background" Value="#C42B1C"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="16,5"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#A12015"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#7D1910"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#AAAAAA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Outline (secondary) button -->
         <Style x:Key="OutlineButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
@@ -106,12 +139,12 @@
                           SelectionChanged="FiltersComboBox_SelectionChanged">
                     <ComboBoxItem Content="&lt; All Links &gt;" IsSelected="True" />
                 </ComboBox>
-                <Button Content="Save Profile" Click="SaveProfile_Click" Margin="0,0,6,0"
-                        Style="{StaticResource OutlineButton}"/>
-                <Button Content="Load Profile" Click="LoadProfile_Click" Margin="0,0,6,0"
+                <Button x:Name="CopyProfileButton" Content="Copy Profile" Click="CopyProfile_Click" Margin="0,0,6,0"
+                        Style="{StaticResource AccentButton}" Visibility="Collapsed"/>
+                <Button Content="Reload Profiles" Click="LoadProfile_Click" Margin="0,0,6,0"
                         Style="{StaticResource OutlineButton}"/>
                 <Button x:Name="DeleteProfileButton" Content="Delete Profile" Click="DeleteProfile_Click"
-                        Margin="0,0,6,0" Style="{StaticResource OutlineButton}" Visibility="Collapsed"/>
+                        Margin="0,0,6,0" Style="{StaticResource DangerButton}" Visibility="Collapsed"/>
                 <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="0,4,6,4"/>
                 <Button x:Name="CreateLinkButton" Content="Create Link" Click="CreateLink_Click"
                         Margin="0,0,6,0" Style="{StaticResource AccentButton}" Visibility="Collapsed"/>
@@ -119,7 +152,9 @@
                         Margin="0,0,6,0" Style="{StaticResource AccentButton}" Visibility="Collapsed"/>
                 <Button x:Name="AddLinkButton" Content="Add Link" Click="AddLink_Click"
                         Margin="0,0,6,0" Style="{StaticResource AccentButton}" Visibility="Collapsed"/>
-                <Button Content="Scan Links" Click="ScanLinks_Click"
+                <Button x:Name="ScanLinksButton" Content="Scan Links" Click="ScanLinks_Click"
+                        Margin="0,0,6,0" Style="{StaticResource AccentButton}"/>
+                <Button x:Name="RefreshLinksButton" Content="Refresh Links" Click="RefreshLinks_Click"
                         Style="{StaticResource OutlineButton}"/>
             </StackPanel>
         </Border>
