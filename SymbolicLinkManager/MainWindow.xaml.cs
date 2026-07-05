@@ -356,6 +356,45 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		}
 	}
 
+	private bool AssignMissingProfileIds()
+	{
+		var profiles = new List<(Profile profile, string filePath)>();
+		foreach (var item in FiltersComboBox.Items)
+			if (item is ComboBoxItem { Tag: (Profile p, string fp) })
+				profiles.Add((p, fp));
+
+		bool anyAssigned = false;
+		foreach (var link in LinkPairs)
+		{
+			if (!string.IsNullOrEmpty(link.ProfileId)) continue;
+
+			bool matched = false;
+			foreach (var (profile, filePath) in profiles)
+			{
+				foreach (var linkRoot in profile.DefaultLinkRoots)
+				{
+					string expanded = VariableExpander.Expand(linkRoot);
+					string rootWithSep = expanded.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+					                     + Path.DirectorySeparatorChar;
+					if (!link.Link.StartsWith(rootWithSep, StringComparison.OrdinalIgnoreCase)) continue;
+
+					string rel = Path.GetRelativePath(expanded, link.Link);
+					foreach (var entry in profile.Links)
+					{
+						if (!string.Equals(entry.RelativeLinkPath, rel, StringComparison.OrdinalIgnoreCase)) continue;
+						link.ProfileId = Path.GetRelativePath(DataDir, filePath).Replace('\\', '/');
+						anyAssigned = true;
+						matched = true;
+						break;
+					}
+					if (matched) break;
+				}
+				if (matched) break;
+			}
+		}
+		return anyAssigned;
+	}
+
 	// Strips only characters illegal in Windows filenames — used to produce human-readable display values
 	private static string StripWindowsIllegalChars(string s) =>
 		new string(s.Where(c => "/\\:*?\"<>|".IndexOf(c) < 0).ToArray());
@@ -1217,6 +1256,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	private void RefreshLinks_Click(object sender, RoutedEventArgs e)
 	{
 		ScanAllLinks();
+		if (_activeProfile == null && AssignMissingProfileIds())
+		{
+			ApplyProfileNames();
+			SaveLinksToJson();
+			LinkDataGrid.Items.Refresh();
+		}
 		MessageBox.Show("Successfully refreshed links.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
 	}
 
