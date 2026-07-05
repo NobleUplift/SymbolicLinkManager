@@ -72,6 +72,17 @@ namespace SymbolicLinkManager.Json
 		public int LinkType { get; set; }
 		public int LinkAttribute { get; set; }
 
+		public string? ProfileId { get; set; }
+
+		[System.Text.Json.Serialization.JsonIgnore]
+		private string? _profileName;
+		[System.Text.Json.Serialization.JsonIgnore]
+		public string? ProfileName
+		{
+			get => _profileName;
+			set { if (_profileName != value) { _profileName = value; Notify(nameof(ProfileName)); } }
+		}
+
 		public LinkPair() { }
 
 		public void Validate()

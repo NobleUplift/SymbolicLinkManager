@@ -32,8 +32,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 	private Profile? _activeProfile = null;
 	private SystemLinkTarget? _activeSystemTarget = null;
+	private string? _activeProfilePath = null;
 	private string _activeLinkRoot = "";
 	private string _activeTargetRoot = "";
+	private readonly Dictionary<string, string> _profileNameById = new(StringComparer.OrdinalIgnoreCase);
 
 	private bool _isAdmin = false;
 	public bool IsAdmin
@@ -162,6 +164,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		while (FiltersComboBox.Items.Count > 1)
 			FiltersComboBox.Items.RemoveAt(1);
 
+		_profileNameById.Clear();
+
 		// Windows System group — loaded from SystemProfiles/
 		var systemFiles = Directory.Exists(SystemProfilesDir)
 			? Directory.GetFiles(SystemProfilesDir, "*.json").OrderBy(f => f).ToList()
@@ -184,7 +188,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 				TryAddProfileItem(file);
 		}
 
-
 		// My Profiles group
 		var userFiles = Directory.Exists(UserProfilesDir)
 			? Directory.GetFiles(UserProfilesDir, "*.json").OrderBy(f => f).ToList()
@@ -195,6 +198,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			foreach (var file in userFiles)
 				TryAddProfileItem(file);
 		}
+
+		ApplyProfileNames();
 	}
 
 	private static ComboBoxItem CreateGroupHeader(string text) => new ComboBoxItem
@@ -214,6 +219,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 				new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 			if (profile == null) return;
 			FiltersComboBox.Items.Add(new ComboBoxItem { Content = profile.Name, Tag = (profile, file) });
+			_profileNameById[Path.GetRelativePath(DataDir, file).Replace('\\', '/')] = profile.Name;
 		}
 		catch { /* skip malformed profiles */ }
 	}
@@ -236,6 +242,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 				var profile = JsonSerializer.Deserialize<Profile>(json, options);
 				if (profile == null) return;
 				FiltersComboBox.Items.Add(new ComboBoxItem { Content = profile.Name, Tag = (profile, file) });
+				_profileNameById[Path.GetRelativePath(DataDir, file).Replace('\\', '/')] = profile.Name;
 			}
 		}
 		catch { /* skip malformed system profiles */ }
@@ -248,7 +255,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		if (FiltersComboBox.SelectedItem is ComboBoxItem { Tag: (Profile profile, string filePath) })
 		{
 			_activeProfile = profile;
+			_activeProfilePath = filePath;
 			_activeSystemTarget = null;
+			ProfileColumn.Visibility = Visibility.Collapsed;
 			RootSelectorRow.Visibility = Visibility.Visible;
 			CreateLinkButton.Visibility = Visibility.Collapsed;
 			CreateAllLinksButton.Visibility = Visibility.Visible;
@@ -275,7 +284,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		else if (FiltersComboBox.SelectedItem is ComboBoxItem { Tag: SystemLinkTarget systemTarget })
 		{
 			_activeProfile = null;
+			_activeProfilePath = null;
 			_activeSystemTarget = systemTarget;
+			ProfileColumn.Visibility = Visibility.Collapsed;
 			RootSelectorRow.Visibility = Visibility.Collapsed;
 			CreateLinkButton.Visibility = Visibility.Collapsed;
 			CreateAllLinksButton.Visibility = Visibility.Collapsed;
@@ -295,7 +306,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		{
 			// "< All Links >" selected
 			_activeProfile = null;
+			_activeProfilePath = null;
 			_activeSystemTarget = null;
+			ProfileColumn.Visibility = Visibility.Visible;
 			RootSelectorRow.Visibility = Visibility.Collapsed;
 			CreateLinkButton.Visibility = Visibility.Visible;
 			CreateAllLinksButton.Visibility = Visibility.Collapsed;
@@ -307,6 +320,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 			LinkPairs.Clear();
 			LoadLinksFromJson();
+			ApplyProfileNames();
 			ScanAllLinks();
 		}
 	}
@@ -331,6 +345,36 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		foreach (var link in LinkPairs) link.Validate();
 		LinkDataGrid.Items.Refresh();
 		LinkDataGrid.UnselectAll();
+	}
+
+	private void ApplyProfileNames()
+	{
+		foreach (var link in LinkPairs)
+		{
+			if (link.ProfileId == null) { link.ProfileName = null; continue; }
+			link.ProfileName = _profileNameById.TryGetValue(link.ProfileId, out var name) ? name : link.ProfileId;
+		}
+	}
+
+	private (List<string> categories, List<string> dirs) GetProfileParts()
+	{
+		var cats = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+		var dirs = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var dir in new[] { DefaultProfilesDir, UserProfilesDir })
+		{
+			if (!Directory.Exists(dir)) continue;
+			foreach (var file in Directory.GetFiles(dir, "*.json"))
+			{
+				var stem = Path.GetFileNameWithoutExtension(file);
+				int idx = stem.IndexOf('_');
+				if (idx > 0 && idx < stem.Length - 1)
+				{
+					cats.Add(stem[..idx]);
+					dirs.Add(stem[(idx + 1)..]);
+				}
+			}
+		}
+		return (cats.ToList(), dirs.ToList());
 	}
 
 	private void SaveActiveProfile()
@@ -560,7 +604,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		if (_activeProfile == null && _activeSystemTarget == null)
 			SaveLinksToJson();
 		else
+		{
+			if (_activeProfilePath != null)
+				link.ProfileId = Path.GetRelativePath(DataDir, _activeProfilePath).Replace('\\', '/');
 			AppendLinkToJson(link);
+		}
 		LinkDataGrid.Items.Refresh();
 
 		MessageBox.Show(result.Detail, title, MessageBoxButton.OK,
@@ -687,7 +735,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 			var result = TryCreateLink(link);
 			if (result.Status != "Skipped")
+			{
+				if (_activeProfilePath != null)
+					link.ProfileId = Path.GetRelativePath(DataDir, _activeProfilePath).Replace('\\', '/');
 				AppendLinkToJson(link);
+			}
 			results.Add(result);
 		}
 
@@ -817,7 +869,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		if (_activeProfile == null && _activeSystemTarget == null)
 			SaveLinksToJson();
 		else
+		{
+			if (_activeProfilePath != null)
+				link.ProfileId = Path.GetRelativePath(DataDir, _activeProfilePath).Replace('\\', '/');
 			AppendLinkToJson(link);
+		}
 		LinkDataGrid.Items.Refresh();
 
 		string allOutput = string.Join("\n", new[]
@@ -1045,14 +1101,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 	private void NewProfile_Click(object sender, RoutedEventArgs e)
 	{
-		var dlg = new CopyProfileDialog("New Profile") { Owner = this };
+		var (categories, linkParentDirs) = GetProfileParts();
+		var dlg = new NewProfileDialog(categories, linkParentDirs) { Owner = this };
 		if (dlg.ShowDialog() != true) return;
-		string name = dlg.ProfileName!;
-		if (string.IsNullOrWhiteSpace(name)) return;
 
+		string category = dlg.Category.Trim();
+		string dir = dlg.LinkParentDirectory.Trim();
+		if (string.IsNullOrEmpty(category) || string.IsNullOrEmpty(dir)) return;
+
+		string fileName = $"{category}_{dir}.json";
+		string name = $"{category}_{dir}";
 		Directory.CreateDirectory(UserProfilesDir);
-		string safeName = string.Concat(name.Split(Path.GetInvalidFileNameChars()));
-		string destPath = Path.Combine(UserProfilesDir, safeName + ".json");
+		string destPath = Path.Combine(UserProfilesDir, fileName);
 
 		var profile = new Profile
 		{
@@ -1063,14 +1123,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			Links = new List<ProfileLinkEntry>()
 		};
 
-		var json = JsonSerializer.Serialize(profile, new JsonSerializerOptions { WriteIndented = true });
-		File.WriteAllText(destPath, json);
-
+		File.WriteAllText(destPath, JsonSerializer.Serialize(profile, new JsonSerializerOptions { WriteIndented = true }));
 		LoadProfiles();
 
 		foreach (ComboBoxItem item in FiltersComboBox.Items)
 		{
-			if (item.Tag is (Profile p, string _) && p.Name == name)
+			if (item.Tag is (Profile _, string path) && path.Equals(destPath, StringComparison.OrdinalIgnoreCase))
 			{
 				FiltersComboBox.SelectedItem = item;
 				break;
