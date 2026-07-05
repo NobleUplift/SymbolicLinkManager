@@ -19,8 +19,10 @@
 		</None>
 	</ItemGroup>
 	<ItemGroup>
-	  <Folder Include="Enums\" />
 	  <Folder Include="Resources\" />
+	</ItemGroup>
+	<ItemGroup>
+	  <None Include="Json\CLAUDE.md" />
 	</ItemGroup>
 	<ItemGroup>
 	  <Resource Include="Resources\app-icon.svg" />

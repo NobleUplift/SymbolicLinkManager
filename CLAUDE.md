@@ -28,7 +28,7 @@ There are no automated tests.
 
 ## Architecture
 
-WPF desktop app targeting `.NET 8.0-windows`. No MVVM framework — the code-behind files handle UI logic directly with `ObservableCollection<LinkPair>` for binding.
+WPF desktop app targeting `.NET 8.0-windows`. No MVVM framework — the code-behind files handle UI logic directly with `ObservableCollection<LinkPair>` for binding. SharpVectors.Reloaded renders the SVG app icon.
 
 **Data flow**: `SymbolicLinkManager/Links.json` → deserialized into `List<LinkPair>` → bound to the link datagrid in `MainWindow`.
 
@@ -55,6 +55,8 @@ SymbolicLinkManager/
   UserProfiles/                                    ← shown as "My Profiles" group; created at runtime
     <user-saved copies>
 ```
+
+`SystemProfiles/` and `DefaultProfiles/` use `CopyToOutputDirectory Always` — every build overwrites them. `UserProfiles/` and `Links.json` have no copy rule and are never touched by the build.
 
 ### Profile naming rules
 
@@ -105,25 +107,66 @@ The display name uses the raw root strings (including `%` and substitutions), no
 
 The filename controls sort order in the Built-in group (files load alphabetically by filename, not by the `Name` field in JSON). Keep names within a category consistently prefixed so they group together.
 
-`SystemProfiles/` and `DefaultProfiles/` use `CopyToOutputDirectory Always` — every build overwrites them. `UserProfiles/` and `Links.json` have no copy rule and are never touched by the build.
-
 `SystemProfiles/` can contain two JSON formats (detected at load time by the presence of `PathsToCheck`):
 - **`SystemLinkTarget`** (`Name`, `PathsToCheck`) — scans those paths for existing reparse points.
 - **`Profile`** (`Name`, `IsReadOnly`, `DefaultLinkRoots`, `DefaultTargetRoots`, `Links`) — behaves identically to a built-in profile; useful for system-level link templates (e.g. OneDrive Redirects).
 
 ### Key files
 
-- `Json/LinkPair.cs` — core model; implements `INotifyPropertyChanged`; contains the `LinkTypeEnum` (File/Directory/Hard/Junction), `LinkAttributeEnum` (None/Hidden/System), and `LinkValidityEnum` enums; has a `Validate()` method that checks filesystem existence.
-- `Json/LinkData.cs` — thin wrapper (`{ Links: LinkPair[] }`) used only for JSON serialization.
+**Data models** (see `Json/CLAUDE.md` for full detail):
+- `Json/LinkPair.cs` — core model; implements `INotifyPropertyChanged`; contains the `LinkTypeEnum`, `LinkAttributeEnum`, and `LinkValidityEnum` enums; has a `Validate()` method.
+- `Json/LinkData.cs` — thin wrapper (`{ Links: LinkPair[] }`) used only for serializing `Links.json`.
 - `Json/Profile.cs` — profile model with `Name`, `IsReadOnly`, `DefaultLinkRoots`, `DefaultTargetRoots`, `Links`.
 - `Json/ProfileLinkEntry.cs` — a single relative link entry within a profile.
 - `Json/SystemLinkTarget.cs` — scan-only target with `Name` and `PathsToCheck`.
-- `Services/SystemLinkScanner.cs` — `Scan(SystemLinkTarget)` walks `PathsToCheck` and returns existing reparse points as `LinkPair` objects.
-- `Services/VariableExpander.cs` — expands `%VAR%` and `%VAR:old=new%` substitutions (e.g. `%USERPROFILE:C=D%`).
-- `MainWindow.xaml.cs` — loads data, manages the link list, delegates to `LinkForm` for create/edit. Context menu drives Recreate/Show/Hide/System/Delete operations by shelling out to `cmd.exe`.
-- `LinkForm.xaml.cs` — handles four creation scenarios based on whether the link path and target path already exist. Generates `mklink` command previews. Shells out to `cmd.exe` for actual link creation and `ATTRIB` for attribute flags.
-- `Converters/IntEqualsConverter.cs` — used by radio buttons to bind `LinkType` int to checked state.
-- `Converters/BoolToHideConverter.cs` — toggles "Hide"/"Unhide" button label.
+
+**Services:**
+- `Services/VariableExpander.cs` — expands `%VAR%` and `%VAR:old=new%` substitutions (e.g. `%USERPROFILE:C=D%`). `Resolve(root, rel)` combines an expanded root with a relative path.
+- `Services/SystemLinkScanner.cs` — `Scan(SystemLinkTarget)` walks `PathsToCheck`; `ScanDirectory(path, progress)` does async recursive discovery with a 10-level depth cap, skipping reparse points to avoid loops.
+
+**Windows:**
+- `MainWindow.xaml.cs` — central controller: loads/saves all JSON, manages `_activeProfile`/`_activeProfilePath`/`_activeLinkRoot`/`_activeTargetRoot` state, drives context menu operations, shells out to `cmd.exe` for every link create/delete/attrib call.
+- `LinkForm.xaml.cs` — handles four creation scenarios (link exists × target exists). Shows live `mklink` command preview. Contains `SaveLinkToJson()` (appends a single entry to Links.json).
+- `AddLinkForm.xaml.cs` — adds a relative-path entry to a profile; auto-mirrors the target path from the link path until the user edits it manually.
+- `NewProfileDialog.xaml.cs` — creates a new profile; auto-generates display name and filename from Category + Link/Target Root, stopping once the user overrides either field.
+- `CopyProfileDialog.xaml.cs` — collects a new name for a profile copy.
+- `CreateAllLinksResultWindow.xaml.cs` — shows a results grid after "Create All Links" with succeeded/failed/skipped counts.
+
+**Converters:**
+- `Converters/IntEqualsConverter.cs` — binds `LinkType` int to radio button checked state.
+- `Converters/BoolToHideConverter.cs` — toggles "Hide Link" / "Unhide Link" label.
+
+### Data persistence
+
+Two separate files are kept in sync:
+
+| Operation | File written | Method |
+|---|---|---|
+| Any change in `< All Links >` view | `Links.json` (full rewrite) | `SaveLinksToJson()` |
+| New link discovered via Scan / created via profile | `Links.json` (append) | `AppendLinkToJson()` |
+| Any change to a profile's entry list | Profile JSON (full rewrite) | `SaveActiveProfile()` |
+
+`AppendLinkToJson()` deduplicates on `link.Link` path (case-insensitive) before appending, so scanning or creating a link that is already in `Links.json` is a no-op for the file.
+
+### Refresh Links — two-pass behavior
+
+The "Refresh Links" button in `< All Links >` runs two passes:
+
+1. **Validation pass** (`ScanAllLinks`): calls `Validate()` on every `LinkPair` to update status colors and tooltips, then saves `Links.json`.
+2. **Profile assignment pass** (`AssignMissingProfileIds`): for each link where `ProfileId` is null, expands every profile's `DefaultLinkRoots` and checks whether the link's path starts with one of those roots at a directory boundary; if the relative suffix matches a `ProfileLinkEntry.RelativeLinkPath`, stamps `ProfileId`. Triggers `ApplyProfileNames()` and an additional `SaveLinksToJson()` only if any IDs changed.
+
+### LinkForm creation scenarios
+
+`LinkForm` branches on whether the link path and target path already exist:
+
+| Scenario | Link exists? | Target exists? | Action |
+|---|---|---|---|
+| 1A | No | Yes | `mklink` only |
+| 1B | No | No | Create target dir (if directory/junction), then `mklink` |
+| 2A | Yes (real file/dir) | No | Move real content to target via robocopy/move, then `mklink` |
+| 2B | Yes (reparse point) | Yes | Already wired up — just add to JSON |
+
+Scenario 2A uses `robocopy /MOVE` for directories (cross-drive safe) and `move /Y` for files; it cleans up the empty source directory after the move.
 
 ### Terminology
 
@@ -150,7 +193,7 @@ Never add `/S` to `rd` and never use `del /F /S` or equivalent recursive deletes
 
 ## Toolbar Button Styles
 
-Two button styles exist in the toolbar (`MainWindow.xaml`):
+Three button styles exist in the toolbar (`MainWindow.xaml`):
 
 - **`AccentButton`** (blue `#0078D4`) — any button whose primary purpose writes to a JSON file. Currently: Copy Profile, Create Link, Create All Links, Add Link, Scan Links.
 - **`DangerButton`** (red `#C42B1C`) — destructive actions that cannot be undone. Currently: Delete Profile.
