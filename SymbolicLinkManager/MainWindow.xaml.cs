@@ -558,7 +558,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			menu.Items.Add(deleteItem);
 		}
 
-		if (_activeProfile != null && !_activeProfile.IsReadOnly)
+		bool canRemove = (_activeProfile == null && link.LinkValidity == (int)LinkValidityEnum.Missing)
+		               || (_activeProfile != null && !_activeProfile.IsReadOnly);
+		if (canRemove)
 		{
 			var removeItem = new MenuItem { Header = "Remove Link" };
 			removeItem.Click += RemoveLink_Click;
@@ -1074,7 +1076,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	private void RemoveLink_Click(object sender, RoutedEventArgs e)
 	{
 		var link = LinkDataGrid.SelectedItem as LinkPair;
-		if (link == null || _activeProfile == null) return;
+		if (link == null) return;
+
+		if (_activeProfile == null)
+		{
+			LinkPairs.Remove(link);
+			SaveLinksToJson();
+			return;
+		}
 
 		int index = LinkPairs.IndexOf(link);
 		if (index >= 0 && index < _activeProfile.Links.Count)
