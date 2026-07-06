@@ -1,18 +1,21 @@
 {
   "Name": "Shell Folder Junctions",
-  "PathsToCheck": [
-    "%USERPROFILE%\\Application Data",
-    "%USERPROFILE%\\Local Settings",
-    "%USERPROFILE%\\My Documents",
-    "%USERPROFILE%\\My Music",
-    "%USERPROFILE%\\My Pictures",
-    "%USERPROFILE%\\My Videos",
-    "%USERPROFILE%\\NetHood",
-    "%USERPROFILE%\\PrintHood",
-    "%USERPROFILE%\\Recent",
-    "%USERPROFILE%\\SendTo",
-    "%USERPROFILE%\\Start Menu",
-    "%USERPROFILE%\\Templates",
-    "%USERPROFILE%\\Cookies"
+  "IsReadOnly": true,
+  "DefaultLinkRoots": [ "%USERPROFILE%" ],
+  "DefaultTargetRoots": [ "%USERPROFILE%" ],
+  "Links": [
+    { "RelativeLinkPath": "Application Data", "RelativeTargetPath": "AppData\\Roaming",                                        "LinkType": 4, "LinkAttribute": 2 },
+    { "RelativeLinkPath": "Cookies",          "RelativeTargetPath": "AppData\\Roaming\\Microsoft\\Windows\\Cookies",           "LinkType": 4, "LinkAttribute": 2 },
+    { "RelativeLinkPath": "Local Settings",   "RelativeTargetPath": "AppData\\Local",                                          "LinkType": 4, "LinkAttribute": 2 },
+    { "RelativeLinkPath": "My Documents",     "RelativeTargetPath": "Documents",                                               "LinkType": 4, "LinkAttribute": 2 },
+    { "RelativeLinkPath": "My Music",         "RelativeTargetPath": "Music",                                                   "LinkType": 4, "LinkAttribute": 2 },
+    { "RelativeLinkPath": "My Pictures",      "RelativeTargetPath": "Pictures",                                                "LinkType": 4, "LinkAttribute": 2 },
+    { "RelativeLinkPath": "My Videos",        "RelativeTargetPath": "Videos",                                                  "LinkType": 4, "LinkAttribute": 2 },
+    { "RelativeLinkPath": "NetHood",          "RelativeTargetPath": "AppData\\Roaming\\Microsoft\\Windows\\Network Shortcuts", "LinkType": 4, "LinkAttribute": 2 },
+    { "RelativeLinkPath": "PrintHood",        "RelativeTargetPath": "AppData\\Roaming\\Microsoft\\Windows\\Printer Shortcuts", "LinkType": 4, "LinkAttribute": 2 },
+    { "RelativeLinkPath": "Recent",           "RelativeTargetPath": "AppData\\Roaming\\Microsoft\\Windows\\Recent",            "LinkType": 4, "LinkAttribute": 2 },
+    { "RelativeLinkPath": "SendTo",           "RelativeTargetPath": "AppData\\Roaming\\Microsoft\\Windows\\SendTo",            "LinkType": 4, "LinkAttribute": 2 },
+    { "RelativeLinkPath": "Start Menu",       "RelativeTargetPath": "AppData\\Roaming\\Microsoft\\Windows\\Start Menu",        "LinkType": 4, "LinkAttribute": 2 },
+    { "RelativeLinkPath": "Templates",        "RelativeTargetPath": "AppData\\Roaming\\Microsoft\\Windows\\Templates",         "LinkType": 4, "LinkAttribute": 2 }
   ]
 }
