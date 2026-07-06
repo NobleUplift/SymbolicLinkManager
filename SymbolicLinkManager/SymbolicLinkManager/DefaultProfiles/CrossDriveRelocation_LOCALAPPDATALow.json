@@ -1,0 +1,14 @@
+{
+  "Name": "Cross-Drive Relocation: %LOCALAPPDATA%Low",
+  "IsReadOnly": true,
+  "DefaultLinkRoots": [ "%LOCALAPPDATA%Low" ],
+  "DefaultTargetRoots": [ "%LOCALAPPDATA:C=D%Low" ],
+  "Links": [
+    { "RelativeLinkPath": "Bloober Team",               "RelativeTargetPath": "Bloober Team",               "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Dreampainters",              "RelativeTargetPath": "Dreampainters",              "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "SKS",                        "RelativeTargetPath": "SKS",                        "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Sony Online Entertainment",  "RelativeTargetPath": "Sony Online Entertainment",  "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Steel Crate Games",          "RelativeTargetPath": "Steel Crate Games",          "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Verdun",                     "RelativeTargetPath": "Verdun",                     "LinkType": 4, "LinkAttribute": 0 }
+  ]
+}

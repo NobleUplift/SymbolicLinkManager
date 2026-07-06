@@ -4,8 +4,15 @@
   "DefaultLinkRoots": [ "%LOCALAPPDATA%" ],
   "DefaultTargetRoots": [ "%LOCALAPPDATA:C=D%" ],
   "Links": [
-    { "RelativeLinkPath": "Google",             "RelativeTargetPath": "Google",             "LinkType": 4, "LinkAttribute": 0 },
-    { "RelativeLinkPath": "Microsoft\\OneNote", "RelativeTargetPath": "Microsoft\\OneNote", "LinkType": 4, "LinkAttribute": 0 },
-    { "RelativeLinkPath": "Tor",                "RelativeTargetPath": "Tor",                "LinkType": 4, "LinkAttribute": 0 }
+    { "RelativeLinkPath": "ArmA 2",                        "RelativeTargetPath": "ArmA 2",                        "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "ArmA 2 OA",                     "RelativeTargetPath": "ArmA 2 OA",                     "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "CAPCOM",                        "RelativeTargetPath": "CAPCOM",                        "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Daedalic Entertainment GmbH",   "RelativeTargetPath": "Daedalic Entertainment GmbH",   "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Google",                        "RelativeTargetPath": "Google",                        "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Jackbox Games",                 "RelativeTargetPath": "Jackbox Games",                 "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Microsoft\\OneNote",            "RelativeTargetPath": "Microsoft\\OneNote",            "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "PAYDAY 2",                      "RelativeTargetPath": "PAYDAY 2",                      "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Prominence",                    "RelativeTargetPath": "Prominence",                    "LinkType": 4, "LinkAttribute": 0 },
+    { "RelativeLinkPath": "Tor",                           "RelativeTargetPath": "Tor",                           "LinkType": 4, "LinkAttribute": 0 }
   ]
 }
